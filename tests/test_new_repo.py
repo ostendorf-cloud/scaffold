@@ -63,6 +63,7 @@ def make_template(root: Path) -> None:
         "go.mod": "module github.com/ostendorf-cloud/scaffold\n",
         ".github/workflows/check.yaml": (
             "# SPDX-License-Identifier: Apache-2.0\njobs:\n  a:\n    runs-on: ubuntu-latest\n"
+            "    env:\n      COMPOSE: docker compose\n"
         ),
         ".github/workflows/codeql.yaml": "# SPDX-License-Identifier: Apache-2.0\n",
         ".github/workflows/scorecard.yaml": "# SPDX-License-Identifier: Apache-2.0\n",
@@ -158,7 +159,9 @@ class Build(unittest.TestCase):
 
     def test_a_public_repository_keeps_the_runner_and_the_workflows(self):
         root = self.build()
-        self.assertIn("runs-on: ubuntu-latest", (root / ".github/workflows/check.yaml").read_text())
+        check = (root / ".github/workflows/check.yaml").read_text()
+        self.assertIn("runs-on: ubuntu-latest", check)
+        self.assertIn("COMPOSE: docker compose", check)
         self.assertTrue((root / ".github/workflows/codeql.yaml").exists())
         self.assertEqual(new_repo.find_leftovers(root), [])
 
@@ -236,6 +239,9 @@ class Build(unittest.TestCase):
         root = self.build(visibility="private")
         self.assertIn(
             "runs-on: ostendorf-cloud-k3s", (root / ".github/workflows/check.yaml").read_text()
+        )
+        self.assertIn(
+            "COMPOSE: podman compose", (root / ".github/workflows/check.yaml").read_text()
         )
         self.assertFalse((root / ".github/workflows/codeql.yaml").exists())
         self.assertFalse((root / ".github/workflows/scorecard.yaml").exists())

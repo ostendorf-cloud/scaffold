@@ -8,8 +8,10 @@
   check:chart-docs:
     desc: Fails when the README of the chart is not the one helm-docs writes
     vars:
+      # The command text differs from the one of check:generate, because task runs a command of
+      # a variable once and hands its output to every task that has the same text.
       TMP:
-        sh: mktemp -d
+        sh: mktemp -d -t chart-docs.XXXXXX
     cmds:
       - defer: rm -rf "{{.TMP}}"
       - helm-docs --chart-search-root charts --log-level error --dry-run > "{{.TMP}}/README.md"
@@ -49,7 +51,7 @@
     desc: Fails when the generated code of the API is stale
     vars:
       TMP:
-        sh: mktemp -d
+        sh: mktemp -d -t generate.XXXXXX
     cmds:
       - defer: rm -rf "{{.TMP}}"
       - oapi-codegen -config api/oapi-codegen.yaml -o "{{.TMP}}/api.gen.go" api/openapi.yaml

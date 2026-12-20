@@ -35,6 +35,9 @@
           persist-credentials: false
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
       - run: task check:chart-install
+        env:
+          # The hosted runner has Docker, not a Podman socket.
+          COMPOSE: docker compose
 
   chart-kubeconform:
     needs: affected
@@ -131,6 +134,9 @@
           persist-credentials: false
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
       - run: task check:image-build
+        env:
+          # The hosted runner has Docker, not a Podman socket.
+          COMPOSE: docker compose
 
   image-run:
     needs: affected
@@ -143,3 +149,6 @@
           persist-credentials: false
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
       - run: task check:image-run
+        env:
+          # The hosted runner has Docker, not a Podman socket.
+          COMPOSE: docker compose

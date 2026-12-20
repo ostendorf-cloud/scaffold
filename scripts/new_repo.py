@@ -348,6 +348,8 @@ def build(root: Path, options: Options, tag: str, tool: Callable[[list[str], Pat
             text = set_license_values(text, identifier)
         if options.visibility == "private" and ".github/workflows" in path.as_posix():
             text = text.replace(f"runs-on: {PUBLIC_RUNNER}", f"runs-on: {runner}")
+            # The own runners have Podman, the hosted runner has Docker.
+            text = text.replace("COMPOSE: docker compose", "COMPOSE: podman compose")
         if text != original:
             path.write_text(text, encoding="utf-8")
     rename_paths(root, options.name)

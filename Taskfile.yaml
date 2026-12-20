@@ -109,7 +109,7 @@ tasks:
       - python scripts/test_variant.py go-service
 
   check:variant-website:
-    desc: Creates the variant website in a temporary directory and runs its task check
+    desc: Creates the variant website in a temporary directory and runs its task check. Needs a container engine for the image check
     cmds:
       - python scripts/test_variant.py website
   # scaffold:template end
