@@ -27,6 +27,11 @@ GOOD_ANSWERS = {
 
 
 class EngineTest(unittest.TestCase):
+    def test_docker_gets_no_podman_flag(self):
+        command = image_run.hardened_run_command("docker", "c", "img", publish=False)
+        self.assertNotIn("--read-only-tmpfs=false", command)
+        self.assertIn("--read-only", command)
+
     def test_the_engine_is_the_first_word(self) -> None:
         self.assertEqual(image_run.engine_of("podman compose"), "podman")
         self.assertEqual(image_run.engine_of("docker compose"), "docker")

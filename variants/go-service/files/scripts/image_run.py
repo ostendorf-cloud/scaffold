@@ -55,9 +55,12 @@ def build_command(engine: str) -> list[str]:
 def hardened_run_command(engine: str, container: str, image: str, publish: bool) -> list[str]:
     """Runs an image detached, read-only, without capabilities; without network unless published."""
     command = [
-        engine, "run", "--detach", "--name", container, "--read-only", "--read-only-tmpfs=false",
+        engine, "run", "--detach", "--name", container, "--read-only",
         "--cap-drop=ALL", "--security-opt=no-new-privileges",
     ]  # fmt: skip
+    if engine.endswith("podman"):
+        # Podman mounts a tmpfs under a read-only root by default. Docker does not.
+        command.insert(command.index("--read-only") + 1, "--read-only-tmpfs=false")
     if publish:
         command += [
             "--publish",
