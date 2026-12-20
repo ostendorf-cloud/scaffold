@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/ostendorf-cloud/scaffold/internal/config"
 	"github.com/ostendorf-cloud/scaffold/internal/hello"
@@ -75,13 +76,24 @@ func run(args []string, getenv config.Getenv, stdout, stderr io.Writer) int {
 	return 0
 }
 
+// healthcheckWait is how long `healthcheck` tries again, from API_HEALTHCHECK_WAIT, for example
+// 15s. A missing or invalid value means no wait.
+func healthcheckWait(getenv config.Getenv) time.Duration {
+	value, _ := getenv(config.Prefix + "HEALTHCHECK_WAIT")
+	wait, err := time.ParseDuration(value)
+	if err != nil || wait < 0 {
+		return 0
+	}
+	return wait
+}
+
 func execute(ctx context.Context, command string, getenv config.Getenv, stdout io.Writer) error {
 	cfg, err := config.Load(getenv)
 	if err != nil {
 		return err
 	}
 	if command == "healthcheck" {
-		return httpserver.Healthcheck(ctx, cfg.ListenAddr)
+		return httpserver.HealthcheckWithin(ctx, cfg.ListenAddr, healthcheckWait(getenv))
 	}
 
 	logger := slog.New(slog.NewJSONHandler(stdout, &slog.HandlerOptions{Level: cfg.LogLevel}))

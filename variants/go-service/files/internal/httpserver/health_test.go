@@ -7,7 +7,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/ostendorf-cloud/scaffold/internal/httpserver"
 )
@@ -90,4 +92,32 @@ func TestHealthcheck(t *testing.T) {
 			t.Error("Healthcheck() = nil, want an error")
 		}
 	})
+}
+
+func TestHealthcheckWithin(t *testing.T) {
+	t.Parallel()
+
+	var calls atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		if calls.Add(1) < 3 {
+			w.WriteHeader(http.StatusServiceUnavailable)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	addr := strings.TrimPrefix(srv.URL, "http://")
+
+	if err := httpserver.HealthcheckWithin(context.Background(), addr, 10*time.Second); err != nil {
+		t.Errorf("HealthcheckWithin() error = %v, want nil after the third call", err)
+	}
+	if got := calls.Load(); got != 3 {
+		t.Errorf("calls = %d, want 3", got)
+	}
+
+	down := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusServiceUnavailable)
+	}))
+	t.Cleanup(down.Close)
+	if err := httpserver.HealthcheckWithin(context.Background(), strings.TrimPrefix(down.URL, "http://"), 0); err == nil {
+		t.Error("HealthcheckWithin() without a wait: error = nil, want one")
+	}
 }

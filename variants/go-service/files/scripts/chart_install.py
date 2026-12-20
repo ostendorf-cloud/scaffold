@@ -145,7 +145,9 @@ def probe_command(kubeconfig: str, name: str, namespace: str) -> list[str]:
     return [
         "kubectl", "--kubeconfig", kubeconfig, "run", name, "--namespace", namespace,
         "--rm", "--stdin", "--restart=Never", "--image", IMAGE, "--image-pull-policy=Never",
-        "--env", f"API_LISTEN_ADDR={RELEASE}.{NAMESPACE}:8080", "--", "healthcheck",
+        "--env", f"API_LISTEN_ADDR={RELEASE}.{NAMESPACE}:8080",
+        # A new pod waits a moment before the policy lets it through, so the check tries again.
+        "--env", "API_HEALTHCHECK_WAIT=20s", "--", "healthcheck",
     ]  # fmt: skip
 
 
