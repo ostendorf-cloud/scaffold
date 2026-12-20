@@ -1,0 +1,99 @@
+# SPDX-License-Identifier: Apache-2.0
+
+  install:site:
+    desc: Install the packages of the site from the lockfile
+    run: once
+    cmds:
+      - pnpm install --frozen-lockfile
+
+  prepare:site:
+    desc: Generate the types and the ESLint config of the site
+    run: once
+    deps: [install:site]
+    cmds:
+      - pnpm --filter @scaffold/site exec nuxt prepare
+
+  dev:site:
+    desc: Start the site with reload on 127.0.0.1, with SITE_PORT as the port (default 3000)
+    deps: [install:site]
+    vars:
+      SITE_PORT: '{{.SITE_PORT | default "3000"}}'
+    cmds:
+      - pnpm --filter @scaffold/site exec nuxt dev --host 127.0.0.1 --port {{.SITE_PORT}}
+
+  build:site:
+    desc: Build the site as static files in apps/site/.output/public, with the settings of its image
+    run: once
+    deps: [prepare:site]
+    cmds:
+      - python scripts/site_build.py build
+
+  image:site:
+    desc: Build the site image as localhost/scaffold-site:dev on the static-server base image, with ENGINE (default podman)
+    vars:
+      ENGINE: '{{.ENGINE | default "podman"}}'
+      VERSION: '{{.VERSION | default "dev"}}'
+      REVISION:
+        sh: git rev-parse --short=12 HEAD 2>/dev/null || echo unknown
+    cmds:
+      - "{{.ENGINE}} build --file build/site/Containerfile --build-arg VERSION={{.VERSION}} --build-arg REVISION={{.REVISION}} --tag localhost/scaffold-site:dev ."
+
+  fmt:site:
+    desc: Format the site with Prettier and fix what ESLint can fix
+    deps: [prepare:site]
+    cmds:
+      - pnpm --filter @scaffold/site exec prettier --write . --ignore-path ../../.prettierignore
+      - pnpm --filter @scaffold/site exec eslint --fix .
+
+  og-image:site:
+    desc: Draw the picture for link previews (1200 by 630 pixels) into apps/site/public/og
+    deps: [install:site]
+    cmds:
+      - pnpm --filter @scaffold/site exec node scripts/og-image.ts
+
+  check:site-build:
+    desc: The site builds as static files with the settings of its image, and the build holds the pages, the sitemaps, robots.txt and the preview picture
+    deps: [build:site]
+    cmds:
+      - python scripts/site_build.py verify
+
+  check:site-format:
+    desc: Prettier check of the site
+    deps: [install:site]
+    cmds:
+      - pnpm --filter @scaffold/site exec prettier --check . --ignore-path ../../.prettierignore
+
+  check:site-i18n:
+    desc: Both languages of the site have the same keys, no key is unused or undefined and no template holds fixed text
+    deps: [install:site]
+    cmds:
+      - pnpm --filter @scaffold/site exec node scripts/check-i18n.ts
+
+  check:site-lint:
+    desc: ESLint of the site
+    deps: [prepare:site]
+    cmds:
+      - pnpm --filter @scaffold/site exec eslint .
+
+  check:site-seo:
+    desc: The build has robots.txt, a sitemap index and a sitemap for each locale that list exactly the pages, and every page has one h1, a unique title and description, a canonical link, alternate links, Open Graph data and no broken internal link
+    deps: [build:site]
+    cmds:
+      - python scripts/check_seo.py
+
+  check:site-test:
+    desc: Vitest tests of the settings, the head, the sitemaps and the links of the site
+    deps: [prepare:site]
+    cmds:
+      - pnpm --filter @scaffold/site exec vitest run
+
+  check:site-typecheck:
+    desc: Type check of the site
+    deps: [prepare:site]
+    cmds:
+      - pnpm --filter @scaffold/site exec vue-tsc --noEmit
+
+  check:privacy:
+    desc: privacy.yaml has the schema of the skill website and lists every cookie and localStorage key the site writes
+    cmds:
+      - python scripts/check_privacy.py

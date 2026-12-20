@@ -1,0 +1,13 @@
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!.npmrc
+!apps
+!build/site/build.env
+!build/site/static-server.yaml
+**/node_modules
+**/.nuxt
+**/.output
+**/.data
+**/.nitro

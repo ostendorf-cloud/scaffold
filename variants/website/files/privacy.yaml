@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: Apache-2.0
+# What this site does with data of its visitors. The central privacy page reads this file. Change
+# it in the same pull request as the processing it describes. Schema: skill website,
+# references/privacy-report.md. `task check:privacy` reads it.
+hosting:
+  provider: Hetzner Online GmbH
+  country: DE
+logs:
+  # The fields static-server writes for each request. It stores no address of the visitor.
+  fields: [time, method, path, status, bytes, duration_ms]
+  # Set this to the time that the log of your cluster keeps its lines.
+  retention_days: 7
+forms: []
+third_parties:
+  - name: Cloudflare
+    purpose: Proxy and certificate in front of the site
+    data: [ip_address, user_agent, path]
+    country: US
+    legal_basis: legitimate_interest
+storage:
+  - key: scaffold_locale
+    purpose: Remember the language you chose
+    duration: 1 year
+    necessary: true
+  - key: ui-color-mode
+    purpose: Remember the color mode you chose
+    duration: until you clear the site data
+    necessary: true

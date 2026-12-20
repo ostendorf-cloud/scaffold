@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: Apache-2.0
+
+      - check:privacy
+      - check:site-build
+      - check:site-format
+      - check:site-i18n
+      - check:site-lint
+      - check:site-seo
+      - check:site-test
+      - check:site-typecheck

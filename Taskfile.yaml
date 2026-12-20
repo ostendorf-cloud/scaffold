@@ -29,6 +29,7 @@ tasks:
       # scaffold:template begin
       - check:variant-collection
       - check:variant-go-service
+      - check:variant-website
       # scaffold:template end
       # scaffold:check-deps
 
@@ -107,6 +108,10 @@ tasks:
     cmds:
       - python scripts/test_variant.py go-service
 
+  check:variant-website:
+    desc: Creates the variant website in a temporary directory and runs its task check
+    cmds:
+      - python scripts/test_variant.py website
   # scaffold:template end
 
   fmt:
