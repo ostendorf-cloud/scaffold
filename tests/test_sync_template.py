@@ -142,6 +142,17 @@ class Sync(Fixture):
         self.assertIn("no longer in the template, kept: .github/workflows/extra.yaml", out)
         self.assertTrue((self.repo / ".github/workflows/extra.yaml").exists())
 
+    def test_a_file_that_already_equals_the_template_is_recorded(self):
+        (self.repo / ".github/workflows/check.yaml").write_text("two\n")
+        (self.repo / ".github/workflows/extra.yaml").write_text("new\n")
+        publish(self.template, "v1.1.0", {"check.yaml": "two\n", "extra.yaml": "new\n"})
+        code, _ = self.sync("--tag", "v1.1.0", "--apply")
+        self.assertEqual(code, 0)
+        manifest = json.loads(self.read(sync_template.MANIFEST))
+        self.assertEqual(manifest["files"], sync_template.managed_hashes(self.repo))
+        code, out = self.sync("--tag", "v1.1.0")
+        self.assertEqual((code, out.strip()), (0, "up to date"))
+
     def test_an_unknown_tag_is_an_error(self):
         with contextlib.redirect_stderr(io.StringIO()):
             code, _ = self.sync("--tag", "v9.9.9")

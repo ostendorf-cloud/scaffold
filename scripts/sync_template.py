@@ -65,6 +65,7 @@ class Plan:
     add: dict[str, str] = field(default_factory=dict)
     local: list[str] = field(default_factory=list)  # changed locally, kept
     removed: list[str] = field(default_factory=list)  # left the template, kept
+    record: dict[str, str] = field(default_factory=dict)  # already equal, hash to record
 
     @property
     def pending(self) -> bool:
@@ -109,6 +110,8 @@ def plan_sync(root: Path, recorded: dict[str, str], rendered: Path) -> Plan:
         local_hash = file_hash(local.read_bytes()) if local.is_file() else None
         text = (rendered / path).read_text(encoding="utf-8")
         if local_hash == new_hash:
+            if recorded.get(path) != new_hash:
+                plan.record[path] = new_hash
             continue
         if path not in recorded:
             if local_hash is None:
@@ -139,7 +142,7 @@ def apply_plan(root: Path, plan: Plan, manifest: dict, tag: str, rendered: Path)
             target.chmod(target.stat().st_mode | 0o111)
     fresh = managed_hashes(rendered)
     files = {p: h for p, h in manifest["files"].items() if p in fresh or p in plan.removed}
-    for path in [*plan.replace, *plan.add]:
+    for path in [*plan.replace, *plan.add, *plan.record]:
         files[path] = fresh[path]
     manifest["files"] = {p: files[p] for p in sorted(files)}
     manifest["tag"] = tag

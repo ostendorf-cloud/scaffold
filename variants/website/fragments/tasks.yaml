@@ -38,6 +38,11 @@
     cmds:
       - "{{.ENGINE}} build --file build/site/Containerfile --build-arg VERSION={{.VERSION}} --build-arg REVISION={{.REVISION}} --tag localhost/scaffold-site:dev ."
 
+  check:image-build:
+    desc: Builds the container image of the site, which runs the check of static-server. Needs a container engine
+    cmds:
+      - task: image:site
+
   fmt:site:
     desc: Format the site with Prettier and fix what ESLint can fix
     deps: [prepare:site]

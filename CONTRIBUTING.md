@@ -32,9 +32,9 @@ The rules are the skills `commit` and `pull-request`: Conventional Commit, signe
 
 ## Create a repository
 
-1. Press "Use this template" on GitHub and clone the new repository, or copy this repository.
+1. Press "Use this template" on GitHub and clone the new repository, or copy this repository. Run `task setup` first: the scripts need the Python that `mise.toml` pins.
 2. Run `python scripts/new_repo.py --name my-repo --variant collection`. The options are `--owner`, `--domain`, `--license apache-2.0|elastic-2.0|none`, `--visibility public|private` and `--target <dir>`. With `--target` the script copies the template there and leaves this checkout alone.
-3. Commit, then run `task setup` and `task check`.
+3. Commit, then run `task setup` again to set the hook path of the new repository, and `task check`. The check of the commit rules needs a commit.
 4. Make the changes in `infrastructure` that the script prints: the required status checks of the new repository, the runner group entry of a private repository, and removing `empty` from a repository that starts without a commit.
 
 The script exits with 1 and names `file:line` when a file still holds the name of the template or a marker.

@@ -1,4 +1,13 @@
 {
+  "image-build": [
+    "build/site/**",
+    "apps/site/**",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    ".npmrc",
+    ".dockerignore"
+  ],
   "privacy": [
     "privacy.yaml",
     "scripts/check_privacy.py",

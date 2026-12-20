@@ -31,9 +31,9 @@ scaffold is one repository with a working base at its root and one overlay per k
 
 ## 🚀 Quick start
 
-1. Press "Use this template" on GitHub, or copy this repository, and clone the new repository.
+1. Press "Use this template" on GitHub, or copy this repository, and clone the new repository. Run `task setup`.
 2. Run `python scripts/new_repo.py --name my-repo --variant collection`.
-3. Run `task setup && task check`, then commit.
+3. Commit, then run `task check`.
 
 ## 🔒 Security
 
