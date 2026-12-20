@@ -1,0 +1,218 @@
+# SPDX-License-Identifier: Apache-2.0
+
+  install:web:
+    desc: Install the packages of the web workspace from the lockfile
+    run: once
+    cmds:
+      - pnpm install --frozen-lockfile
+
+  prepare:web:
+    desc: Generate the types and the ESLint config of the web app
+    run: once
+    deps: [install:web]
+    cmds:
+      - pnpm --filter @scaffold/web exec nuxt prepare
+
+  prepare:landing:
+    desc: Generate the types and the ESLint config of the landing page
+    run: once
+    deps: [install:web]
+    cmds:
+      - pnpm --filter @scaffold/landing exec nuxt prepare
+
+  prepare:docs:
+    desc: Generate the types and the ESLint config of the documentation site
+    run: once
+    deps: [install:web]
+    cmds:
+      - pnpm --filter @scaffold/docs exec nuxt prepare
+
+  dev:web:
+    desc: Start the web app with reload on 127.0.0.1. It calls the API at the address in apps/web/public/config.json
+    deps: [prepare:web]
+    vars:
+      WEB_PORT: '{{.WEB_PORT | default "3000"}}'
+    cmds:
+      - pnpm --filter @scaffold/web exec nuxt dev --host 127.0.0.1 --port {{.WEB_PORT}}
+
+  dev:landing:
+    desc: Start the landing page with reload on 127.0.0.1. The addresses on the page are the defaults, set DOCS_URL and the others to change them
+    deps: [prepare:landing]
+    vars:
+      LANDING_PORT: '{{.LANDING_PORT | default "3200"}}'
+    cmds:
+      - pnpm --filter @scaffold/landing exec nuxt dev --host 127.0.0.1 --port {{.LANDING_PORT}}
+
+  dev:docs:
+    desc: Start the documentation site with reload on 127.0.0.1
+    deps: [prepare:docs]
+    vars:
+      DOCS_PORT: '{{.DOCS_PORT | default "3100"}}'
+    cmds:
+      - pnpm --filter @scaffold/docs exec nuxt dev --host 127.0.0.1 --port {{.DOCS_PORT}}
+
+  build:web:
+    desc: Build the web app as static files in apps/web/.output/public, with the placeholders of its image
+    run: once
+    deps: [prepare:web]
+    dotenv: [build/web/build.env]
+    cmds:
+      - pnpm --filter @scaffold/web exec nuxt generate
+
+  build:landing:
+    desc: Build the landing page as static files in apps/landing/.output/public, with the placeholders of its image
+    run: once
+    deps: [prepare:landing]
+    dotenv: [build/landing/build.env]
+    cmds:
+      - pnpm --filter @scaffold/landing exec nuxt generate
+
+  build:docs:
+    desc: Build the documentation site as static files in apps/docs/.output/public, with the placeholders of its image
+    run: once
+    deps: [install:web]
+    dotenv: [build/docs/build.env]
+    cmds:
+      - pnpm --filter @scaffold/docs exec nuxt generate
+
+  fmt:web:
+    desc: Format the web workspace with Prettier
+    deps: [install:web]
+    cmds:
+      - pnpm --filter @scaffold/web exec prettier --write ../../apps ../../packages --ignore-path ../../.prettierignore
+
+  generate:web-client:
+    desc: Write the TypeScript client in packages/api-client from api/openapi.yaml
+    deps: [install:web]
+    cmds:
+      - pnpm --filter @scaffold/api-client exec node scripts/generate.ts
+
+  image:web:
+    desc: Build the web app image as localhost/scaffold-web:dev on the static-server base image
+    vars:
+      ENGINE: '{{.ENGINE | default "podman"}}'
+      VERSION: '{{.VERSION | default "dev"}}'
+    cmds:
+      - "{{.ENGINE}} build --file build/web/Containerfile --build-arg VERSION={{.VERSION}} --tag localhost/scaffold-web:dev ."
+
+  image:landing:
+    desc: Build the landing page image as localhost/scaffold-landing:dev on the static-server base image
+    vars:
+      ENGINE: '{{.ENGINE | default "podman"}}'
+      VERSION: '{{.VERSION | default "dev"}}'
+    cmds:
+      - "{{.ENGINE}} build --file build/landing/Containerfile --build-arg VERSION={{.VERSION}} --tag localhost/scaffold-landing:dev ."
+
+  image:docs:
+    desc: Build the documentation image as localhost/scaffold-docs:dev on the static-server base image
+    vars:
+      ENGINE: '{{.ENGINE | default "podman"}}'
+      VERSION: '{{.VERSION | default "dev"}}'
+    cmds:
+      - "{{.ENGINE}} build --file build/docs/Containerfile --build-arg VERSION={{.VERSION}} --tag localhost/scaffold-docs:dev ."
+
+  check:docs-build:
+    desc: The documentation site builds as static files with the placeholders of its image
+    cmds:
+      - task: build:docs
+
+  check:docs-i18n:
+    desc: Both languages of the documentation have the same pages, the front matter is complete and a translation keeps the structure
+    deps: [install:web]
+    cmds:
+      - pnpm --filter @scaffold/docs exec node scripts/check-i18n.ts
+
+  check:docs-lint:
+    desc: ESLint of the documentation app
+    deps: [build:docs]
+    cmds:
+      - pnpm --filter @scaffold/docs exec eslint .
+
+  check:docs-links:
+    desc: No broken internal link or anchor, no page without a title or description. Builds the site first, because the report reads the pages of the build
+    deps: [build:docs]
+    cmds:
+      - pnpm --filter @scaffold/docs exec node scripts/check-links.ts
+
+  check:docs-test:
+    desc: Tests of the checks of the documentation app
+    deps: [build:docs]
+    cmds:
+      - pnpm --filter @scaffold/docs exec node --test tests/*.test.ts
+
+  check:docs-typecheck:
+    desc: Type check of the scripts of the documentation app
+    deps: [build:docs]
+    cmds:
+      - pnpm --filter @scaffold/docs exec tsc -p .
+
+  check:landing-build:
+    desc: The landing page builds as static files with the placeholders of its image
+    cmds:
+      - task: build:landing
+
+  check:landing-i18n:
+    desc: Both languages of the landing page have the same keys, no key is unused and no template holds fixed text
+    deps: [install:web]
+    cmds:
+      - pnpm --filter @scaffold/landing exec node scripts/check-i18n.ts
+
+  check:landing-lint:
+    desc: ESLint of the landing page
+    deps: [build:landing]
+    cmds:
+      - pnpm --filter @scaffold/landing exec eslint .
+
+  check:landing-test:
+    desc: Vitest tests of the settings and the head of the landing page
+    deps: [build:landing]
+    cmds:
+      - pnpm --filter @scaffold/landing exec vitest run
+
+  check:landing-typecheck:
+    desc: Type check of the landing page
+    deps: [build:landing]
+    cmds:
+      - pnpm --filter @scaffold/landing exec vue-tsc --noEmit
+
+  check:web-build:
+    desc: The web app builds as static files
+    cmds:
+      - task: build:web
+
+  check:web-format:
+    desc: Prettier check of the web workspace
+    deps: [install:web]
+    cmds:
+      - pnpm --filter @scaffold/web exec prettier --check ../../apps ../../packages --ignore-path ../../.prettierignore
+
+  check:web-generate:
+    desc: Fails when packages/api-client/src/schema.d.ts is not the one that api/openapi.yaml produces
+    deps: [install:web]
+    cmds:
+      - pnpm --filter @scaffold/api-client exec node scripts/generate.ts --check
+
+  check:web-i18n:
+    desc: Both languages of the web app have the same keys and placeholders, no key is unused and no template holds fixed text
+    deps: [install:web]
+    cmds:
+      - pnpm --filter @scaffold/web exec node scripts/check-i18n.ts
+
+  check:web-lint:
+    desc: ESLint of the web app
+    deps: [build:web]
+    cmds:
+      - pnpm --filter @scaffold/web exec eslint .
+
+  check:web-test:
+    desc: Vitest tests of the web app
+    deps: [build:web]
+    cmds:
+      - pnpm --filter @scaffold/web exec vitest run
+
+  check:web-typecheck:
+    desc: Type check of the web app and the API client
+    deps: [build:web]
+    cmds:
+      - pnpm --filter @scaffold/api-client exec tsc -p .
+      - pnpm --filter @scaffold/web exec vue-tsc --noEmit

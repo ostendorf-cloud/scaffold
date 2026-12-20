@@ -1,0 +1,62 @@
+{
+  "app": {
+    "name": "scaffold"
+  },
+  "a11y": {
+    "skip": "Skip to the content"
+  },
+  "preferences": {
+    "languageCurrent": "Language: {name}",
+    "theme": "Theme",
+    "themeCurrent": "Theme: {name}"
+  },
+  "theme": {
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "meta": {
+    "imageAlt": "The mark of the site on a plain background",
+    "home": {
+      "title": "scaffold, a static site",
+      "description": "The start page of scaffold, a static site in English and German, built with Nuxt and served by static-server."
+    },
+    "about": {
+      "title": "About scaffold",
+      "description": "What the site is made of and which files hold its text, its settings and its legal links."
+    }
+  },
+  "nav": {
+    "label": "Main",
+    "home": "scaffold, to the start page",
+    "about": "About",
+    "repository": "Source repository"
+  },
+  "home": {
+    "title": "scaffold",
+    "lead": "This site is prerendered to static files and served by static-server. Change this text in i18n/locales/en-US.json and in i18n/locales/de-DE.json.",
+    "more": "About this site"
+  },
+  "about": {
+    "title": "About this site",
+    "lead": "The site has an English and a German version, a light and a dark theme, and no tracking. It stores only the language and the theme you choose.",
+    "edit": {
+      "title": "Where the content lives",
+      "text": "Each page is a file in app/pages. Its text is in the message files of i18n/locales, one per language. The imprint and the privacy policy are on the central legal site, and the footer links to them when the operator sets their addresses."
+    }
+  },
+  "footer": {
+    "label": "Footer",
+    "copyright": "© {year} {name}",
+    "repository": "Source repository",
+    "legalLabel": "Legal",
+    "imprint": "Imprint",
+    "privacy": "Privacy",
+    "newTab": "(opens in a new tab)"
+  },
+  "error": {
+    "title": "This page does not exist",
+    "text": "The address is wrong or the page has moved.",
+    "home": "Go to the start page"
+  }
+}

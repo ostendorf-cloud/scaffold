@@ -1,0 +1,62 @@
+{
+  "image-build": [
+    "build/site/**",
+    "apps/site/**",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    ".npmrc",
+    ".dockerignore"
+  ],
+  "privacy": [
+    "privacy.yaml",
+    "scripts/check_privacy.py",
+    "apps/site/nuxt.config.ts",
+    "apps/site/public/**",
+    "apps/site/app/**",
+    "build/site/static-server.yaml"
+  ],
+  "site-build": [
+    "apps/site/**",
+    "build/site/build.env",
+    "scripts/site_build.py",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    ".npmrc"
+  ],
+  "site-format": [
+    "apps/site/**",
+    ".prettierrc.json",
+    ".prettierignore",
+    "pnpm-lock.yaml"
+  ],
+  "site-i18n": [
+    "apps/site/app/**",
+    "apps/site/i18n/**",
+    "apps/site/scripts/**",
+    "pnpm-lock.yaml"
+  ],
+  "site-lint": [
+    "apps/site/**",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml"
+  ],
+  "site-seo": [
+    "apps/site/**",
+    "build/site/build.env",
+    "scripts/check_seo.py",
+    "scripts/site_build.py",
+    "pnpm-lock.yaml"
+  ],
+  "site-test": [
+    "apps/site/**",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml"
+  ],
+  "site-typecheck": [
+    "apps/site/**",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml"
+  ]
+}

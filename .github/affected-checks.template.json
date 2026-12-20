@@ -1,0 +1,23 @@
+{
+  "variant-collection": [
+    "**",
+    "!README.md",
+    "!CONTRIBUTING.md",
+    "!AGENTS.md",
+    "!SECURITY.md"
+  ],
+  "variant-go-service": [
+    "**",
+    "!README.md",
+    "!CONTRIBUTING.md",
+    "!AGENTS.md",
+    "!SECURITY.md"
+  ],
+  "variant-website": [
+    "**",
+    "!README.md",
+    "!CONTRIBUTING.md",
+    "!AGENTS.md",
+    "!SECURITY.md"
+  ]
+}
