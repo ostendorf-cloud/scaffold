@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+
+      - check:api-lint
+      - check:chart-docs
+      - check:chart-install
+      - check:chart-kubeconform
+      - check:chart-lint
+      - check:chart-unittest
+      - check:generate
+      - check:go-lint
+      - check:go-test
+      - check:go-vuln
+      - check:image-build
+      - check:image-run

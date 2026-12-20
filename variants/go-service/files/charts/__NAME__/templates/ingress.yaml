@@ -1,0 +1,35 @@
+{{- /* SPDX-License-Identifier: Apache-2.0 */ -}}
+{{- if .Values.ingressEnabled }}
+{{- $ctx := dict "root" . "component" "api" }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "scaffold.fullname" . }}
+  labels:
+    {{- include "scaffold.labels" $ctx | nindent 4 }}
+  {{- with .Values.ingressAnnotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- with .Values.ingressClassName }}
+  ingressClassName: {{ . }}
+  {{- end }}
+  {{- with .Values.ingressTlsSecret }}
+  tls:
+    - hosts:
+        - {{ $.Values.ingressHost | quote }}
+      secretName: {{ . }}
+  {{- end }}
+  rules:
+    - host: {{ required "set ingressHost" .Values.ingressHost | quote }}
+      http:
+        paths:
+          - path: {{ .Values.ingressPath | quote }}
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "scaffold.fullname" . }}
+                port:
+                  name: http
+{{- end }}

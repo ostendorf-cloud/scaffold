@@ -1,3 +1,4 @@
 {
-  "variant-collection": ["**", "!docs/**", "!**/*.md"]
+  "variant-collection": ["**", "!docs/**", "!**/*.md"],
+  "variant-go-service": ["**", "!docs/**", "!**/*.md"]
 }

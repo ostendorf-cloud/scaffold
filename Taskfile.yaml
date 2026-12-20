@@ -28,6 +28,7 @@ tasks:
       - check:wording
       # scaffold:template begin
       - check:variant-collection
+      - check:variant-go-service
       # scaffold:template end
       # scaffold:check-deps
 
@@ -100,6 +101,11 @@ tasks:
     desc: Creates the variant collection in a temporary directory and runs its task check
     cmds:
       - python scripts/test_variant.py collection
+
+  check:variant-go-service:
+    desc: Creates the variant go-service in a temporary directory and runs its task check. Needs Docker for the chart and image checks
+    cmds:
+      - python scripts/test_variant.py go-service
 
   # scaffold:template end
 

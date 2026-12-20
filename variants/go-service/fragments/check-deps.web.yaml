@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: Apache-2.0
+
+      - check:docs-build
+      - check:docs-i18n
+      - check:docs-lint
+      - check:docs-links
+      - check:docs-test
+      - check:docs-typecheck
+      - check:landing-build
+      - check:landing-i18n
+      - check:landing-lint
+      - check:landing-test
+      - check:landing-typecheck
+      - check:web-build
+      - check:web-format
+      - check:web-generate
+      - check:web-i18n
+      - check:web-lint
+      - check:web-test
+      - check:web-typecheck
