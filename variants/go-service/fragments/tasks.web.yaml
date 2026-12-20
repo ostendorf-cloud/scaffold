@@ -124,7 +124,7 @@
 
   check:docs-lint:
     desc: ESLint of the documentation app
-    deps: [prepare:docs]
+    deps: [build:docs]
     cmds:
       - pnpm --filter @scaffold/docs exec eslint .
 
@@ -136,13 +136,13 @@
 
   check:docs-test:
     desc: Tests of the checks of the documentation app
-    deps: [install:web]
+    deps: [build:docs]
     cmds:
       - pnpm --filter @scaffold/docs exec node --test tests/*.test.ts
 
   check:docs-typecheck:
     desc: Type check of the scripts of the documentation app
-    deps: [install:web]
+    deps: [build:docs]
     cmds:
       - pnpm --filter @scaffold/docs exec tsc -p .
 
@@ -159,19 +159,19 @@
 
   check:landing-lint:
     desc: ESLint of the landing page
-    deps: [prepare:landing]
+    deps: [build:landing]
     cmds:
       - pnpm --filter @scaffold/landing exec eslint .
 
   check:landing-test:
     desc: Vitest tests of the settings and the head of the landing page
-    deps: [install:web]
+    deps: [build:landing]
     cmds:
       - pnpm --filter @scaffold/landing exec vitest run
 
   check:landing-typecheck:
     desc: Type check of the landing page
-    deps: [prepare:landing]
+    deps: [build:landing]
     cmds:
       - pnpm --filter @scaffold/landing exec vue-tsc --noEmit
 
@@ -200,19 +200,19 @@
 
   check:web-lint:
     desc: ESLint of the web app
-    deps: [prepare:web]
+    deps: [build:web]
     cmds:
       - pnpm --filter @scaffold/web exec eslint .
 
   check:web-test:
     desc: Vitest tests of the web app
-    deps: [prepare:web]
+    deps: [build:web]
     cmds:
       - pnpm --filter @scaffold/web exec vitest run
 
   check:web-typecheck:
     desc: Type check of the web app and the API client
-    deps: [prepare:web]
+    deps: [build:web]
     cmds:
       - pnpm --filter @scaffold/api-client exec tsc -p .
       - pnpm --filter @scaffold/web exec vue-tsc --noEmit

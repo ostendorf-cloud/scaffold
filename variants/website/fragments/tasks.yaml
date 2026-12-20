@@ -76,7 +76,7 @@
 
   check:site-lint:
     desc: ESLint of the site
-    deps: [prepare:site]
+    deps: [build:site]
     cmds:
       - pnpm --filter @scaffold/site exec eslint .
 
@@ -88,13 +88,13 @@
 
   check:site-test:
     desc: Vitest tests of the settings, the head, the sitemaps and the links of the site
-    deps: [prepare:site]
+    deps: [build:site]
     cmds:
       - pnpm --filter @scaffold/site exec vitest run
 
   check:site-typecheck:
     desc: Type check of the site
-    deps: [prepare:site]
+    deps: [build:site]
     cmds:
       - pnpm --filter @scaffold/site exec vue-tsc --noEmit
 
