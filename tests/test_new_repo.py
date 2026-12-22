@@ -388,6 +388,23 @@ class RealTemplate(unittest.TestCase):
                     self.assertNotRegex(text, "@[A-Z]+@")
                 self.assertEqual(new_repo.find_leftovers(root), [])
 
+    def test_a_private_repository_names_the_own_runner_for_actionlint(self):
+        label = f"self-hosted-runner:\n  labels:\n    - {new_repo.PRIVATE_RUNNER}\n"
+        cases = {
+            "apache-2.0": "# SPDX-License-Identifier: Apache-2.0\n",
+            "elastic-2.0": "# SPDX-License-Identifier: Elastic-2.0\n",
+            "none": "",
+        }
+        for license_, head in cases.items():
+            with self.subTest(license=license_):
+                root = self.build(visibility="private", variant="collection", license=license_)
+                text = (root / new_repo.ACTIONLINT_CONFIG).read_text(encoding="utf-8")
+                self.assertEqual(text, head + label)
+
+    def test_a_public_repository_has_no_actionlint_config(self):
+        root = self.build(variant="collection")
+        self.assertFalse((root / new_repo.ACTIONLINT_CONFIG).exists())
+
     def test_no_variant_gets_a_sync(self):
         for variant in new_repo.VARIANTS:
             with self.subTest(variant=variant):

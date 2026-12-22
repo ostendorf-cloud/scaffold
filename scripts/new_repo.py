@@ -16,7 +16,8 @@ with the rest of the template. With --target it copies the template there first 
 template as it is.
 
 Steps: the overlay of the variant goes over the base. Its fragments go in at the marker
-comments. The documents of a new repository are written. The template values are replaced from
+comments. The documents of a new repository are written, and for a private repository
+.github/actionlint.yaml. The template values are replaced from
 one table. The license, the visibility and the .gitignore stacks are applied. What belongs to the
 template is deleted and every file is scanned for what is left of the template. Exits 0 when the
 repository is ready, 1 when something of the template is left, 2 for wrong usage or a missing
@@ -74,6 +75,8 @@ LICENSES = {"apache-2.0": "Apache-2.0", "elastic-2.0": "Elastic-2.0"}
 PUBLIC_RUNNER = "ubuntu-latest"
 PRIVATE_RUNNER = "ostendorf-cloud-k3s"
 DEFAULT_OWNER = "ostendorf-cloud"
+# actionlint rejects a label of an own runner that this file does not name.
+ACTIONLINT_CONFIG = ".github/actionlint.yaml"
 NAME_PATTERN = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*")
 PLACEHOLDER_DOMAIN = "scaffold.example.com"
 # A directory or file of this name takes the name of the repository, for example cmd/__NAME__.
@@ -392,10 +395,21 @@ def run_tool(command: list[str], cwd: Path) -> None:
         raise NewRepoError(f"{' '.join(command)}: {result.stderr.strip() or result.stdout.strip()}")
 
 
+def write_actionlint_config(root: Path) -> None:
+    """Names the label of the own runners. The license step rewrites the SPDX line."""
+    (root / ACTIONLINT_CONFIG).write_text(
+        "# SPDX-License-Identifier: Apache-2.0\n"
+        f"self-hosted-runner:\n  labels:\n    - {PRIVATE_RUNNER}\n",
+        encoding="utf-8",
+    )
+
+
 def build(root: Path, options: Options, tool: Callable[[list[str], Path], None]) -> None:
     """Makes the repository in root from the template that is in root."""
     fragments = apply_overlay(root, options)
     write_documents(root, options)
+    if options.visibility == "private":
+        write_actionlint_config(root)
     remove_blocks = {"template"}
     if options.license == "none":
         remove_blocks.add("license")
