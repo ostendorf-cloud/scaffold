@@ -7,6 +7,10 @@ metadata:
   name: {{ include "scaffold.fullname" . }}
   labels:
     {{- include "scaffold.labels" $ctx | nindent 4 }}
+  {{- with include "scaffold.annotations" (dict "root" . "extra" .Values.httpRouteAnnotations) }}
+  annotations:
+    {{- . | nindent 4 }}
+  {{- end }}
 spec:
   {{- with .Values.httpRouteParentRefs }}
   parentRefs:

@@ -7,6 +7,10 @@ metadata:
   name: {{ include "scaffold.fullname" . }}
   labels:
     {{- include "scaffold.labels" $ctx | nindent 4 }}
+  {{- with include "scaffold.annotations" (dict "root" .) }}
+  annotations:
+    {{- . | nindent 4 }}
+  {{- end }}
 spec:
   podSelector:
     matchLabels:
@@ -22,7 +26,7 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: {{ include "scaffold.name" . }}
-              app.kubernetes.io/instance: {{ .Release.Name }}
+              app.kubernetes.io/instance: {{ .Release.Name | quote }}
               app.kubernetes.io/component: test
     - ports:
         - port: http

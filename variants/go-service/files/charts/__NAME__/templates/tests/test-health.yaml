@@ -11,8 +11,7 @@ metadata:
   labels:
     {{- include "scaffold.labels" $ctx | nindent 4 }}
   annotations:
-    "helm.sh/hook": test
-    "helm.sh/hook-delete-policy": before-hook-creation
+    {{- include "scaffold.annotations" (dict "root" . "extra" (dict "helm.sh/hook" "test" "helm.sh/hook-delete-policy" "before-hook-creation")) | nindent 4 }}
 spec:
   # A Service takes a moment to route to a new pod, so a failed check runs again. A real failure ends at the timeout of `helm test`.
   restartPolicy: OnFailure
