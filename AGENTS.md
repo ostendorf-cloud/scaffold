@@ -22,7 +22,7 @@ The template a new repository of ostendorf-cloud starts from. The conventions co
 ## Rules
 
 - Every script is Python, standard library only, with a test in `tests/`.
-- The template name `scaffold` appears only where `new_repo.py` replaces it. The table of values is in `scripts/new_repo.py`.
+- The template name `scaffold` appears only where `new_repo.py` replaces it. The table of values is in `scripts/new_repo.py`. A document in `templates/` writes `@TEMPLATE@` for the template and `@MANIFEST@` for its manifest.
 - Shared scripts stay the same as in `skills`, `windkraft`, `release-me` and `static-server`. A fix goes to the newest copy first.
 - A new variant brings a `check:variant-<name>` task and job. See CONTRIBUTING.md.
 - No `CHANGELOG.md`: release-me writes it.

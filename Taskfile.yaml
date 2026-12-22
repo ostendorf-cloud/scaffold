@@ -13,6 +13,7 @@ tasks:
   check:
     desc: Every check, in parallel
     deps:
+      - check:agents-md
       - check:commit-signatures
       - check:commit-signoff
       - check:commit-subjects
@@ -34,6 +35,11 @@ tasks:
       - check:variant-website
       # scaffold:template end
       # scaffold:check-deps
+
+  check:agents-md:
+    desc: The root has an AGENTS.md and a CLAUDE.md that is only @AGENTS.md, every CLAUDE.md has an AGENTS.md beside it and no AGENTS.md has more than 400 words
+    cmds:
+      - python scripts/check_agents_md.py
 
   check:commit-signatures:
     desc: GitHub reports every commit of the pull request as verified. Skipped outside a pull request

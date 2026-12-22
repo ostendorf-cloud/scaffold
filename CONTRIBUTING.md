@@ -18,6 +18,7 @@ task check
 
 | Check                                                    | Fails when                                                                |
 | -------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `agents-md`                                              | An `AGENTS.md` or `CLAUDE.md` is missing, misplaced or too long           |
 | `commit-subjects`, `commit-signoff`, `commit-signatures` | A commit has no Conventional Commit subject, no sign-off or no signature  |
 | `license-headers`, `license-spdx`                        | A source file has no SPDX line, or one that is not the license in LICENSE |
 | `spelling`, `wording`                                    | Text uses British spelling or a pattern of generated prose                |
@@ -43,12 +44,14 @@ The script exits with 1 and names `file:line` when a file still holds the name o
 
 ## Take template changes
 
-Run `python scripts/sync_template.py` in a generated repository. It shows the difference to the newest tag. `--tag vX.Y.Z` picks a tag and `--apply` writes the changes. `.scaffold.json` holds a hash of every managed file. A file that you changed since is reported and kept.
+Run `python scripts/sync_template.py` in a generated repository. It shows the difference to the newest tag. `--tag vX.Y.Z` picks a tag and `--apply` writes the changes. `.scaffold.json` holds a hash of every managed file. A file that you changed since is reported with its diff and kept.
+
+The script does not edit a file that the repository owns. It prints each edit that is left as `edit by hand: <file>: <what>` with the text to use: a task or a `check` dependency in `Taskfile.yaml`, a key in `.github/affected-checks*.json`, a missing test, a wrong template or manifest name in `AGENTS.md` or `CONTRIBUTING.md`. It exits with 1 while an edit is left, also with `--apply`. When `--apply` replaces `scripts/sync_template.py`, run it a second time, because the first run was the old copy.
 
 ## Add a variant
 
 1. Add `variants/<name>/files/` with the files that the variant adds, `variants/<name>/stacks` with the `gitignore-sync` stacks, and `variants/<name>/README.md` with one line about its use.
-2. Add fragments in `variants/<name>/fragments/`: `tools.toml`, `tasks.yaml`, `check-deps.yaml`, `jobs.yaml`, `codeql.yaml`, and `agents.md`, `readme.md` or `contributing.md` to append to a document. Each is inserted at the marker comment with the same name. A job in `jobs.yaml` has the same `needs` and `if` as the existing ones. `codeql.yaml` holds one matrix entry with `language` and `build-mode` for each language the variant adds, `autobuild` for a compiled language and `none` for the others. Lines between the comments `scaffold:homebrew begin` and `scaffold:homebrew end` stay only with `--homebrew yes`, in a file and in a fragment. The value `scaffoldpkg` becomes the Go package name: the repository name without `-go` and without hyphens.
+2. Add fragments in `variants/<name>/fragments/`: `tools.toml`, `tasks.yaml`, `check-deps.yaml`, `jobs.yaml`, `codeql.yaml`, and `agents.md`, `readme.md` or `contributing.md` to append to a document. Each is inserted at the marker comment with the same name. A document names the template with `@TEMPLATE@` and the manifest with `@MANIFEST@`. A job in `jobs.yaml` has the same `needs` and `if` as the existing ones. `codeql.yaml` holds one matrix entry with `language` and `build-mode` for each language the variant adds, `autobuild` for a compiled language and `none` for the others. Lines between the comments `scaffold:homebrew begin` and `scaffold:homebrew end` stay only with `--homebrew yes`, in a file and in a fragment. The value `scaffoldpkg` becomes the Go package name: the repository name without `-go` and without hyphens.
 3. Add `.github/affected-checks.<name>.json` to the overlay so the new jobs know which files affect them. `scripts-test` fails when a job of the fragments has no key in that file.
 4. Add the name to `VARIANTS` in `scripts/new_repo.py`, a task `check:variant-<name>` in `Taskfile.yaml`, a job `variant-<name>` in `.github/workflows/check.yaml` and an entry in `.github/affected-checks.template.json`.
 5. Run `task check:variant-<name>`.

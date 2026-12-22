@@ -11,7 +11,7 @@ Fill in one sentence about the repository. The conventions come from the skills 
 
 ## Rules
 
-- The repository was made from the variant `@VARIANT@` of the template `scaffold`. `.scaffold.json` records the tag and a hash of every file that the template keeps up to date.
+- The repository was made from the variant `@VARIANT@` of the template `@TEMPLATE@`. `@MANIFEST@` records the tag and a hash of every file that the template keeps up to date.
 - `python scripts/sync_template.py` shows what a newer tag of the template changes. `--apply` writes it. A managed file that you changed is reported and kept.
 - Every script is Python, standard library only, with a test in `tests/`.
 - CI runs one job per check on `@RUNNER@`. A new check is a task, a job and an entry in `.github/affected-checks.json`.

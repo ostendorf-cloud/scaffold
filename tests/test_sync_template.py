@@ -25,6 +25,12 @@ target = Path(sys.argv[sys.argv.index("--target") + 1])
 (target / ".github/workflows/check.yaml").write_text(Path("files/check.yaml").read_text())
 (target / "renovate.json").write_text(Path("files/renovate.json").read_text())
 (target / "README.md").write_text("not managed\\n")
+owned = Path("files/owned")
+for path in owned.rglob("*"):
+    if path.is_file():
+        out = target / path.relative_to(owned)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(path.read_text())
 extra = Path("files/extra.yaml")
 if extra.exists():
     (target / ".github/workflows/extra.yaml").write_text(extra.read_text())
@@ -45,7 +51,9 @@ def publish(template: Path, tag: str, files: dict[str, str]) -> None:
         FAKE_NEW_REPO.replace('Path("files/', f'Path("{template}/files/'), encoding="utf-8"
     )
     for name, text in files.items():
-        (template / "files" / name).write_text(text, encoding="utf-8")
+        path = template / "files" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
     git(template, "add", "-A")
     git(template, "commit", "-m", f"release {tag}")
     git(template, "tag", tag)
@@ -180,6 +188,155 @@ class Sync(Fixture):
         self.assertIn("--variant collection", arguments)
         self.assertIn("--name demo", arguments)
         self.assertIn("--owner acme", arguments)
+
+
+WORKFLOW = """\
+name: check
+on:
+  push:
+jobs:
+  # run: task check:comment
+  words:
+    steps:
+      - run: task check:words
+"""
+BLOCK = """\
+  check:words:
+    desc: Count the words
+    cmds:
+      - python scripts/check_words.py"""
+TASKS = f"""\
+tasks:
+  check:
+    deps:
+      - check:words
+
+{BLOCK}
+
+  # the next task
+  fmt:
+    cmds: []
+"""
+MAP = '{"words": ["**/*.md"]}\n'
+TEST = "import sys\n\nimport check_words  # noqa: E402\n"
+
+
+class RemainingEdits(Fixture):
+    """The fake template has a job whose task, key and test the repository lacks."""
+
+    def setUp(self):
+        super().setUp()
+        publish(
+            self.template,
+            "v1.1.0",
+            {
+                "check.yaml": WORKFLOW,
+                "owned/Taskfile.yaml": TASKS,
+                "owned/.github/affected-checks.json": MAP,
+                "owned/tests/test_check_words.py": TEST,
+                "owned/tests/test_own.py": "import other\n",
+            },
+        )
+        self.write(".github/workflows/check.yaml", WORKFLOW)
+        self.write("Taskfile.yaml", TASKS)
+        self.write(".github/affected-checks.extra.json", MAP)
+        self.write("tests/test_check_words.py", "extended\n")
+        manifest = json.loads(self.read(sync_template.MANIFEST))
+        manifest["files"] = sync_template.managed_hashes(self.repo)
+        self.write(sync_template.MANIFEST, json.dumps(manifest))
+
+    def write(self, name: str, text: str) -> None:
+        path = self.repo / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def owned(self) -> dict[str, bytes]:
+        return {
+            path.relative_to(self.repo).as_posix(): path.read_bytes()
+            for path in self.repo.rglob("*")
+            if path.is_file() and path.name != sync_template.MANIFEST
+        }
+
+    def assert_left(self, expected: str) -> None:
+        for arguments in ((), ("--apply",)):
+            with self.subTest(arguments=arguments):
+                before = self.owned()
+                code, out = self.sync("--tag", "v1.1.0", *arguments)
+                self.assertEqual(code, 1)
+                self.assertEqual(out, expected)
+                self.assertEqual(self.owned(), before)
+
+    def test_nothing_is_left_when_every_edit_is_made(self):
+        code, out = self.sync("--tag", "v1.1.0", "--apply")
+        self.assertEqual((code, out), (0, "up to date\n"))
+
+    def test_a_missing_task(self):
+        self.write("Taskfile.yaml", TASKS.replace(BLOCK, ""))
+        self.assert_left(f"edit by hand: Taskfile.yaml: add the task check:words\n{BLOCK}\n")
+
+    def test_a_missing_dependency(self):
+        self.write("Taskfile.yaml", TASKS.replace("      - check:words\n", "      # check:words\n"))
+        self.assert_left(
+            "edit by hand: Taskfile.yaml: add to the deps of the task check\n      - check:words\n"
+        )
+
+    def test_a_missing_key(self):
+        (self.repo / ".github/affected-checks.extra.json").unlink()
+        self.assert_left(
+            'edit by hand: .github/affected-checks.json: add the key words\n"words": ["**/*.md"]\n'
+        )
+
+    def test_a_missing_test_of_a_managed_script(self):
+        (self.repo / "tests/test_check_words.py").unlink()
+        self.assert_left(
+            "edit by hand: tests/test_check_words.py: add the file\n"
+            "--- /dev/null\n+++ b/tests/test_check_words.py\n@@ -0,0 +1,3 @@\n"
+            "+import sys\n+\n+import check_words  # noqa: E402\n"
+        )
+
+    def test_a_wrong_name_in_a_document(self):
+        for document in ("AGENTS.md", "CONTRIBUTING.md"):
+            self.write(document, "of the template `demo`\nsee `.demo.json`, not x.demo.json\n")
+        expected = "".join(
+            f"edit by hand: {document}:1: replace\ntemplate `demo`\nwith\ntemplate `template`\n"
+            f"edit by hand: {document}:2: replace\n.demo.json\nwith\n.template.json\n"
+            for document in ("AGENTS.md", "CONTRIBUTING.md")
+        )
+        self.assert_left(expected)
+        for document in ("AGENTS.md", "CONTRIBUTING.md"):
+            self.write(document, "of the template `template`\nsee `.template.json`\n")
+        code, out = self.sync("--tag", "v1.1.0")
+        self.assertEqual((code, out), (0, "up to date\n"))
+
+    def test_a_locally_changed_managed_file_shows_its_diff(self):
+        self.write(".github/workflows/check.yaml", "mine\n")
+        code, out = self.sync("--tag", "v1.1.0", "--apply")
+        self.assertEqual(code, 1)
+        self.assertIn("changed locally, kept: .github/workflows/check.yaml\n--- a/", out)
+        self.assertIn("+      - run: task check:words\n", out)
+
+    def test_a_deleted_managed_file_shows_the_whole_file(self):
+        (self.repo / "renovate.json").unlink()
+        code, out = self.sync("--tag", "v1.1.0")
+        self.assertEqual(code, 1)
+        self.assertIn("changed locally, kept: renovate.json\n--- /dev/null\n", out)
+
+
+class OwnReplacement(Fixture):
+    def test_a_replaced_script_asks_for_a_second_run(self):
+        fake = self.template / "scripts" / "new_repo.py"
+        addition = (
+            '\n(target / "scripts").mkdir()\n'
+            '(target / "scripts/sync_template.py").write_text("new\\n")\n'
+        )
+        publish(self.template, "v1.1.0", {"check.yaml": "one\n", "marker": "x"})
+        fake.write_text(fake.read_text(encoding="utf-8") + addition, encoding="utf-8")
+        git(self.template, "commit", "-am", "script")
+        git(self.template, "tag", "v1.2.0")
+        _, out = self.sync("--tag", "v1.2.0")
+        self.assertNotIn("second time", out)
+        _, out = self.sync("--tag", "v1.2.0", "--apply")
+        self.assertIn("run it a second time", out)
 
 
 class Managed(unittest.TestCase):
