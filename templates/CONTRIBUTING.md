@@ -19,14 +19,3 @@ task check
 ## Commits and pull requests
 
 The rules are the skills `commit` and `pull-request`: Conventional Commit, signed, signed off, squash merge. The checks `commit-subjects`, `commit-signoff` and `commit-signatures` enforce the first three.
-
-## Take template changes
-
-```sh
-python scripts/sync_template.py            # show what a newer tag changes
-python scripts/sync_template.py --apply    # write it
-```
-
-The script replaces a managed file only while it still has the hash that `@MANIFEST@` records. A file that you changed is reported and kept. Make each edit that the script prints as `edit by hand` yourself, and run it a second time when it replaced itself.
-
-The script does not list template changes to files that the repository owns. The `CONTRIBUTING.md` of the template `@TEMPLATE@` says how to take them over by hand.

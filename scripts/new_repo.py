@@ -18,15 +18,14 @@ template as it is.
 Steps: the overlay of the variant goes over the base. Its fragments go in at the marker
 comments. The documents of a new repository are written. The template values are replaced from
 one table. The license, the visibility and the .gitignore stacks are applied. What belongs to the
-template is deleted, the manifest is written and every file is scanned for what is left of the
-template. Exits 0 when the repository is ready, 1 when something of the template is left, 2 for
-wrong usage or a missing tool.
+template is deleted and every file is scanned for what is left of the template. Exits 0 when the
+repository is ready, 1 when something of the template is left, 2 for wrong usage or a missing
+tool.
 """
 
 from __future__ import annotations
 
 import argparse
-import json
 import re
 import shutil
 import subprocess
@@ -38,10 +37,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
-import sync_template  # noqa: E402
 import wordmark  # noqa: E402
 
-TEMPLATE_URL = "https://github.com/ostendorf-cloud/scaffold"
 TEMPLATE_NAME = "scaffold"
 VARIANTS = ("collection", "go-cli", "go-library", "go-service", "website")
 GO_KEYWORDS = frozenset(
@@ -150,16 +147,6 @@ class Options:
     @property
     def domain_or_default(self) -> str:
         return self.domain or f"{self.name}.ostendorf.cloud"
-
-    def parameters(self) -> dict[str, str]:
-        return {
-            "name": self.name,
-            "owner": self.owner,
-            "domain": self.domain_or_default,
-            "license": self.license,
-            "visibility": self.visibility,
-            "homebrew": self.homebrew,
-        }
 
 
 class NewRepoError(Exception):
@@ -288,22 +275,18 @@ def set_license_values(text: str, identifier: str | None) -> str:
 def find_leftovers(root: Path) -> list[str]:
     """Returns file:line for every line that still has the template name or a marker.
 
-    The documents of a new repository name the template and the manifest on purpose.
+    The documents of a new repository name the template on purpose.
     """
-    accepted = (f"template `{TEMPLATE_NAME}`", f"`{sync_template.MANIFEST}`")
+    accepted = f"template `{TEMPLATE_NAME}`"
     found = []
     for path in text_files(root):
         relative = path.relative_to(root).as_posix()
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
             searched = line
             if relative in DOCUMENTS:
-                for mention in accepted:
-                    searched = searched.replace(mention, " ")
-            if not TEMPLATE_WORD.search(searched):
-                continue
-            if relative == sync_template.MANIFEST and TEMPLATE_URL in line:
-                continue
-            found.append(f"{relative}:{number}: {line.strip()}")
+                searched = searched.replace(accepted, " ")
+            if TEMPLATE_WORD.search(searched):
+                found.append(f"{relative}:{number}: {line.strip()}")
     return found
 
 
@@ -380,14 +363,13 @@ def write_documents(root: Path, options: Options) -> None:
 
 
 def name_template(root: Path) -> None:
-    """Fills in the template and its manifest. It runs after the values are replaced, because
-    that would turn both names into the name of the repository."""
+    """Fills in the name of the template. It runs after the values are replaced, because that
+    would turn it into the name of the repository."""
     for name in DOCUMENTS:
         path = root / name
         if path.is_file():
             text = path.read_text(encoding="utf-8")
-            text = text.replace("@TEMPLATE@", TEMPLATE_NAME)
-            path.write_text(text.replace("@MANIFEST@", sync_template.MANIFEST), encoding="utf-8")
+            path.write_text(text.replace("@TEMPLATE@", TEMPLATE_NAME), encoding="utf-8")
 
 
 def stacks_of(root: Path, variant: str) -> list[str]:
@@ -410,15 +392,7 @@ def run_tool(command: list[str], cwd: Path) -> None:
         raise NewRepoError(f"{' '.join(command)}: {result.stderr.strip() or result.stdout.strip()}")
 
 
-def template_tag(root: Path) -> str:
-    """Returns the tag the template is at, or dev."""
-    result = subprocess.run(
-        ["git", "describe", "--tags", "--exact-match"], cwd=root, capture_output=True, text=True
-    )
-    return result.stdout.strip() if result.returncode == 0 and result.stdout.strip() else "dev"
-
-
-def build(root: Path, options: Options, tag: str, tool: Callable[[list[str], Path], None]) -> None:
+def build(root: Path, options: Options, tool: Callable[[list[str], Path], None]) -> None:
     """Makes the repository in root from the template that is in root."""
     fragments = apply_overlay(root, options)
     write_documents(root, options)
@@ -465,22 +439,12 @@ def build(root: Path, options: Options, tag: str, tool: Callable[[list[str], Pat
     wordmark.write(options.name, root / ".github" / "assets")
     for name in TEMPLATE_ONLY:
         delete(root / name)
-    manifest = {
-        "template": TEMPLATE_URL,
-        "tag": tag,
-        "variant": options.variant,
-        "parameters": options.parameters(),
-        "files": sync_template.managed_hashes(root),
-    }
-    (root / sync_template.MANIFEST).write_text(
-        json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
-    )
 
 
 def has_license_values(relative: str) -> bool:
     """True for the files that may hold an identifier as a value: not scripts, tests, lockfiles."""
     name = relative.rsplit("/", 1)[-1]
-    if name in ("LICENSE", "pnpm-lock.yaml", sync_template.MANIFEST):
+    if name in ("LICENSE", "pnpm-lock.yaml"):
         return False
     return not relative.endswith(".py") and not relative.startswith("tests/")
 
@@ -561,14 +525,13 @@ def main(argv: Sequence[str], root: Path = ROOT) -> int:
     except (argparse.ArgumentError, SystemExit) as error:
         print(f"new repo: {error}", file=sys.stderr)
         return 2
-    tag = template_tag(root)
     try:
         if target is not None:
             if target.exists() and any(target.iterdir()):
                 raise NewRepoError(f"{target} is not empty")
             shutil.copytree(root, target, ignore=COPY_IGNORE, dirs_exist_ok=True)
             root = target
-        build(root, options, tag, run_tool)
+        build(root, options, run_tool)
     except NewRepoError as error:
         print(f"new repo: {error}", file=sys.stderr)
         return 2
