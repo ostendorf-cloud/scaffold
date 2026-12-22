@@ -44,7 +44,9 @@ The script exits with 1 and names `file:line` when a file still holds the name o
 
 ## Take template changes
 
-Run `python scripts/sync_template.py` in a generated repository. It shows the difference to the newest tag. `--tag vX.Y.Z` picks a tag and `--apply` writes the changes. `.scaffold.json` holds a hash of every managed file. A file that you changed since is reported and kept.
+Run `python scripts/sync_template.py` in a generated repository. It shows the difference to the newest tag. `--tag vX.Y.Z` picks a tag and `--apply` writes the changes. `.scaffold.json` holds a hash of every managed file. A file that you changed since is reported with its diff and kept.
+
+The script does not edit a file that the repository owns. It prints each edit that is left as `edit by hand: <file>: <what>` with the text to use: a task or a `check` dependency in `Taskfile.yaml`, a key in `.github/affected-checks*.json`, a missing test, a wrong template or manifest name in `AGENTS.md` or `CONTRIBUTING.md`. It exits with 1 while an edit is left, also with `--apply`. When `--apply` replaces `scripts/sync_template.py`, run it a second time, because the first run was the old copy.
 
 ## Add a variant
 

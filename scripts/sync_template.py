@@ -15,9 +15,22 @@ tag, and compares each managed file:
 - the file is new in the template: it is added (--apply) or listed
 - the file left the template: it is reported and kept
 
+A managed file that is changed locally is shown with its diff to the template.
+
+The script never edits a file that the repository owns. It names each edit that is left for those
+files, as "edit by hand: <file>: <what>" followed by the text to use:
+
+- a task or a dependency of the task check that a job of check.yaml needs
+- a key of a job that no affected-checks map has
+- a missing test of a managed script
+- a wrong name of the template or of the manifest in AGENTS.md or CONTRIBUTING.md
+
+When --apply replaces this script, run it a second time: the running copy is the old one.
+
 Without --tag the newest tag of the template is used. With --apply the file records the new tag
 and hashes. Exits 0 when nothing is left to do or the changes were applied, 1 when a change is
-waiting or a file is changed locally, 2 for wrong usage or an error.
+waiting, a file is changed locally or an edit is left (also with --apply), 2 for wrong usage or
+an error.
 """
 
 from __future__ import annotations
@@ -27,6 +40,7 @@ import difflib
 import fnmatch
 import hashlib
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -129,9 +143,152 @@ def plan_sync(root: Path, recorded: dict[str, str], rendered: Path) -> Plan:
 
 
 def diff_of(root: Path, path: str, new_text: str) -> str:
-    old = (root / path).read_text(encoding="utf-8").splitlines(keepends=True)
-    lines = difflib.unified_diff(old, new_text.splitlines(keepends=True), f"a/{path}", f"b/{path}")
+    """Returns the diff from the local file, which may be missing, to the new text."""
+    local = root / path
+    old, name = [], "/dev/null"
+    if local.is_file():
+        old, name = local.read_text(encoding="utf-8").splitlines(keepends=True), f"a/{path}"
+    lines = difflib.unified_diff(old, new_text.splitlines(keepends=True), name, f"b/{path}")
     return "".join(lines)
+
+
+def read_text(path: Path) -> str:
+    """Returns the text of the file, or an empty string when there is none."""
+    return path.read_text(encoding="utf-8") if path.is_file() else ""
+
+
+def check_jobs(workflow: str) -> dict[str, list[str]]:
+    """Returns the check tasks that each job of a workflow runs.
+
+    The workflow and the Taskfile are read as text: the standard library has no YAML parser.
+    """
+    jobs: dict[str, list[str]] = {}
+    inside, job = False, ""
+    for line in workflow.splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        if not line.startswith(" "):
+            inside = line.rstrip() == "jobs:"
+        elif inside and (header := re.match(r"  ([\w-]+):\s*$", line)):
+            job = header[1]
+            jobs[job] = []
+        elif inside and job:
+            jobs[job] += re.findall(r"\brun:\s*task (check:[\w-]+)", line)
+    return jobs
+
+
+def task_block(taskfile: str, name: str) -> str:
+    """Returns the lines of one task of a Taskfile, or an empty string."""
+    header = re.compile(rf"""  (["']?){re.escape(name)}\1:(\s|$)""")
+    block: list[str] = []
+    for line in taskfile.splitlines():
+        if not block:
+            if header.match(line):
+                block.append(line)
+            continue
+        text = line.lstrip()
+        if text and not text.startswith("#") and len(line) - len(text) <= 2:
+            break
+        block.append(line)
+    while block and (not block[-1].strip() or block[-1].lstrip().startswith("#")):
+        block.pop()
+    return "\n".join(block)
+
+
+def lists_dependency(block: str, name: str) -> bool:
+    """True when a line below the task name, comments aside, names the task."""
+    word = re.compile(rf"(?<![\w:-]){re.escape(name)}(?![\w:-])")
+    return any(word.search(line.split("#", 1)[0]) for line in block.splitlines()[1:])
+
+
+def task_edits(root: Path, rendered: Path, jobs: dict[str, list[str]]) -> list[str]:
+    local = read_text(root / "Taskfile.yaml")
+    fresh = read_text(rendered / "Taskfile.yaml")
+    edits = []
+    for name in dict.fromkeys(name for names in jobs.values() for name in names):
+        block = task_block(fresh, name)
+        if block and not task_block(local, name):
+            edits.append(f"edit by hand: Taskfile.yaml: add the task {name}\n{block}")
+        if lists_dependency(task_block(fresh, "check"), name) and not lists_dependency(
+            task_block(local, "check"), name
+        ):
+            edits.append(
+                f"edit by hand: Taskfile.yaml: add to the deps of the task check\n      - {name}"
+            )
+    return edits
+
+
+def affected_maps(root: Path) -> dict[str, dict]:
+    """Returns every affected-checks map below root, by relative path."""
+    maps = {}
+    for path in sorted(root.glob(".github/affected-checks*.json")):
+        relative = path.relative_to(root).as_posix()
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as error:
+            raise SyncError(f"{relative}: {error}") from error
+        if not isinstance(data, dict):
+            raise SyncError(f"{relative}: not a map")
+        maps[relative] = data
+    return maps
+
+
+def map_edits(root: Path, rendered: Path, jobs: dict[str, list[str]]) -> list[str]:
+    known = {key for data in affected_maps(root).values() for key in data}
+    fresh = affected_maps(rendered)
+    edits = []
+    for job in jobs:
+        found = next(((path, data[job]) for path, data in fresh.items() if job in data), None)
+        if found and job not in known:
+            path, patterns = found
+            entry = f"{json.dumps(job)}: {json.dumps(patterns)}"
+            edits.append(f"edit by hand: {path}: add the key {job}\n{entry}")
+    return edits
+
+
+def test_edits(root: Path, rendered: Path) -> list[str]:
+    """Names each test of a managed script that is missing. A test that differs may be extended."""
+    edits = []
+    for path in sorted(rendered.glob("tests/test_*.py")):
+        relative = path.relative_to(rendered).as_posix()
+        text = path.read_text(encoding="utf-8")
+        modules = re.findall(r"^(?:import|from)[ \t]+(\w+)", text, re.MULTILINE)
+        if not (root / relative).exists() and any(
+            is_managed(f"scripts/{module}.py") for module in modules
+        ):
+            diff = diff_of(root, relative, text).rstrip("\n")
+            edits.append(f"edit by hand: {relative}: add the file\n{diff}")
+    return edits
+
+
+def name_edits(root: Path, manifest: dict) -> list[str]:
+    """Names each line of a document that has the repository name where the template is meant."""
+    name = manifest["parameters"]["name"]
+    template = manifest["template"].rstrip("/").rsplit("/", 1)[-1].removesuffix(".git")
+    if name == template:
+        return []
+    wrong = (
+        (rf"template `{re.escape(name)}`", f"template `{name}`", f"template `{template}`"),
+        (rf"(?<![\w-])\.{re.escape(name)}\.json", f".{name}.json", f".{template}.json"),
+    )
+    edits = []
+    for document in ("AGENTS.md", "CONTRIBUTING.md"):
+        for number, line in enumerate(read_text(root / document).splitlines(), start=1):
+            for pattern, old, new in wrong:
+                if re.search(pattern, line):
+                    edits.append(f"edit by hand: {document}:{number}: replace\n{old}\nwith\n{new}")
+    return edits
+
+
+def remaining_edits(root: Path, rendered: Path, manifest: dict) -> list[str]:
+    """Returns the edits that are left for the files the repository owns."""
+    jobs = check_jobs(read_text(rendered / ".github/workflows/check.yaml"))
+    return [
+        *task_edits(root, rendered, jobs),
+        *map_edits(root, rendered, jobs),
+        *test_edits(root, rendered),
+        *name_edits(root, manifest),
+    ]
 
 
 def apply_plan(root: Path, plan: Plan, manifest: dict, tag: str, rendered: Path) -> None:
@@ -202,18 +359,19 @@ def main(argv: Sequence[str], root: Path = ROOT) -> int:
         with tempfile.TemporaryDirectory() as directory:
             rendered = render(url, tag, manifest, Path(directory))
             plan = plan_sync(root, manifest["files"], rendered)
-            report(root, plan, args.apply)
+            edits = remaining_edits(root, rendered, manifest)
+            report(root, plan, args.apply, rendered, edits)
             if args.apply:
                 apply_plan(root, plan, manifest, tag, rendered)
     except SyncError as error:
         print(f"sync template: {error}", file=sys.stderr)
         return 2
     if args.apply:
-        return 1 if plan.local else 0
-    return 1 if plan.pending else 0
+        return 1 if plan.local or edits else 0
+    return 1 if plan.pending or edits else 0
 
 
-def report(root: Path, plan: Plan, apply: bool) -> None:
+def report(root: Path, plan: Plan, apply: bool, rendered: Path, edits: list[str]) -> None:
     for path, text in plan.replace.items():
         print(f"{'replace' if apply else 'differs'}: {path}")
         if not apply:
@@ -222,9 +380,16 @@ def report(root: Path, plan: Plan, apply: bool) -> None:
         print(f"{'add' if apply else 'new'}: {path}")
     for path in plan.local:
         print(f"changed locally, kept: {path}")
+        print(diff_of(root, path, (rendered / path).read_text(encoding="utf-8")), end="")
     for path in plan.removed:
         print(f"no longer in the template, kept: {path}")
-    if not plan.pending:
+    for edit in edits:
+        print(edit)
+    if apply and "scripts/sync_template.py" in {*plan.replace, *plan.add}:
+        print(
+            "scripts/sync_template.py was replaced: run it a second time, this run was the old one"
+        )
+    if not plan.pending and not edits:
         print("up to date")
 
 
