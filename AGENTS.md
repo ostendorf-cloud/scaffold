@@ -1,6 +1,10 @@
 # scaffold
 
-The template a new repository of ostendorf-cloud starts from. The conventions come from the skills plugin `ostendorf-cloud-skills`, which `.claude/settings.json` enables. This file holds only what is specific to this repository.
+The skills apply and are not repeated here.
+
+Ask the user by the skill `ask-user`: through the question tool, not as text at the end of a message. A run without a person returns the question and does not guess.
+
+The template a new repository of ostendorf-cloud starts from.
 
 ## Layout
 

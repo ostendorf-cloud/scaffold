@@ -14,6 +14,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
+import check_agents_md  # noqa: E402
 import new_repo  # noqa: E402
 import sync_template  # noqa: E402
 
@@ -360,6 +361,26 @@ class RealTemplate(unittest.TestCase):
         ]
         self.assertEqual(found, [])
         self.assertEqual(new_repo.find_leftovers(root), [])
+
+    def test_every_agents_md_starts_with_the_fixed_lines_and_fits_the_limit(self):
+        fixed = [
+            "The skills apply and are not repeated here.",
+            "Ask the user by the skill `ask-user`: through the question tool, not as text at "
+            "the end of a message. A run without a person returns the question and does not guess.",
+        ]
+
+        def check(path: Path) -> None:
+            text = path.read_text(encoding="utf-8")
+            self.assertEqual(text.split("\n\n")[1:3], fixed)
+            self.assertLessEqual(len(text.split()), check_agents_md.WORD_LIMIT)
+
+        with self.subTest("root"):
+            check(ROOT / "AGENTS.md")
+        for variant in new_repo.VARIANTS:
+            with self.subTest(variant):
+                # With a formula is the longest go-cli file.
+                homebrew = "yes" if variant == "go-cli" else "no"
+                check(self.build(variant=variant, homebrew=homebrew) / "AGENTS.md")
 
     def test_every_variant_names_its_template_and_manifest(self):
         for variant in new_repo.VARIANTS:
