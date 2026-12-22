@@ -95,6 +95,11 @@ class CheckJobsTest(unittest.TestCase):
                 checks = affected_checks.load_map(path.parent.parent / "files")
                 self.assertEqual(found - set(checks), set())
 
+    def test_every_check_job_of_the_base_has_a_key_in_the_maps(self) -> None:
+        found = set(jobs(CHECK.read_text(encoding="utf-8"))) - {"affected"}
+        self.assertTrue(found)
+        self.assertEqual(found - set(affected_checks.load_map(ROOT)), set())
+
 
 class ReleaseJobTest(unittest.TestCase):
     def test_an_overlay_keeps_the_release_job_of_the_base(self) -> None:

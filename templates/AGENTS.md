@@ -15,8 +15,7 @@ Fill in one sentence about the repository. `CONCEPT.md` says what it does and wh
 
 ## Rules
 
-- The repository was made from the variant `@VARIANT@` of the template `@TEMPLATE@`. `@MANIFEST@` records the tag and a hash of every file that the template keeps up to date.
-- `python scripts/sync_template.py` shows what a newer tag of the template changes. `--apply` writes it. A managed file that you changed is reported and kept.
+- The repository was made from the variant `@VARIANT@` of the template `@TEMPLATE@`.
 - Every script is Python, standard library only, with a test in `tests/`.
 - CI runs one job per check on `@RUNNER@`. A new check is a task, a job and an entry in `.github/affected-checks.json`.
 - No `CHANGELOG.md`: release-me writes it.

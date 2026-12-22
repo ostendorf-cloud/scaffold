@@ -3,7 +3,6 @@
 
 import contextlib
 import io
-import json
 import shutil
 import sys
 import tempfile
@@ -16,7 +15,6 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import check_agents_md  # noqa: E402
 import new_repo  # noqa: E402
-import sync_template  # noqa: E402
 
 TASKFILE = """\
 # SPDX-License-Identifier: Apache-2.0
@@ -61,7 +59,6 @@ def make_template(root: Path) -> None:
         "scripts/check_license_headers.py": "# SPDX-License-Identifier: Apache-2.0\n",
         "scripts/new_repo.py": "# SPDX-License-Identifier: Apache-2.0\nx = 'scaffold'\n",
         "scripts/wordmark.py": (ROOT / "scripts" / "wordmark.py").read_text(encoding="utf-8"),
-        "scripts/sync_template.py": "# SPDX-License-Identifier: Apache-2.0\n",
         "go.mod": "module github.com/ostendorf-cloud/scaffold\n",
         ".github/workflows/check.yaml": (
             "# SPDX-License-Identifier: Apache-2.0\njobs:\n  a:\n    runs-on: ubuntu-latest\n"
@@ -213,7 +210,7 @@ class Build(unittest.TestCase):
         root = Path(directory.name)
         make_template(root)
         no_tool.calls.clear()
-        new_repo.build(root, options(**changes), "v1.0.0", no_tool)
+        new_repo.build(root, options(**changes), no_tool)
         return root
 
     def test_a_public_repository_keeps_the_runner_and_the_workflows(self):
@@ -264,7 +261,7 @@ class Build(unittest.TestCase):
         (extra / "main.go").write_text("package main // scaffold\n")
         (root / "variants/extra/files/charts/__NAME__/templates").mkdir(parents=True)
         (root / "variants/extra/files/charts/__NAME__/Chart.yaml").write_text("name: scaffold\n")
-        new_repo.build(root, options(), "dev", no_tool)
+        new_repo.build(root, options(), no_tool)
         self.assertEqual((root / "cmd/demo/main.go").read_text(), "package main // demo\n")
         self.assertEqual((root / "charts/demo/Chart.yaml").read_text(), "name: demo\n")
         self.assertTrue((root / "charts/demo/templates").is_dir())
@@ -287,22 +284,6 @@ class Build(unittest.TestCase):
                 steps = new_repo.follow_ups(options(visibility=visibility))
                 self.assertTrue(any(step.startswith("CONCEPT.md:") for step in steps))
 
-    def test_the_manifest_records_the_parameters_and_the_hashes(self):
-        root = self.build(owner="acme")
-        manifest = json.loads((root / sync_template.MANIFEST).read_text())
-        self.assertEqual(manifest["tag"], "v1.0.0")
-        self.assertEqual(manifest["variant"], "extra")
-        self.assertEqual(manifest["parameters"]["owner"], "acme")
-        self.assertEqual(manifest["files"], sync_template.managed_hashes(root))
-        self.assertIn(".github/workflows/check.yaml", manifest["files"])
-
-    def test_the_manifest_records_the_formula_choice(self):
-        for choice in ("yes", "no"):
-            with self.subTest(homebrew=choice):
-                root = self.build(homebrew=choice)
-                manifest = json.loads((root / sync_template.MANIFEST).read_text())
-                self.assertEqual(manifest["parameters"]["homebrew"], choice)
-
     def test_a_formula_block_stays_only_with_yes_also_inside_a_fragment(self):
         block = "# scaffold:homebrew begin\n{}\n# scaffold:homebrew end\n"
         for choice, kept in (("yes", True), ("no", False)):
@@ -315,7 +296,7 @@ class Build(unittest.TestCase):
                 (root / "variants/extra/fragments/tasks.yaml").write_text(
                     block.format("  in-a-fragment:")
                 )
-                new_repo.build(root, options(homebrew=choice), "dev", no_tool)
+                new_repo.build(root, options(homebrew=choice), no_tool)
                 self.assertEqual("in a file" in (root / "note.txt").read_text(), kept)
                 self.assertEqual("in-a-fragment" in (root / "Taskfile.yaml").read_text(), kept)
                 self.assertEqual(new_repo.find_leftovers(root), [])
@@ -360,7 +341,7 @@ class RealTemplate(unittest.TestCase):
         self.addCleanup(directory.cleanup)
         root = Path(directory.name)
         shutil.copytree(ROOT, root, ignore=new_repo.COPY_IGNORE, dirs_exist_ok=True)
-        new_repo.build(root, options(**changes), "dev", no_tool)
+        new_repo.build(root, options(**changes), no_tool)
         return root
 
     def test_go_cli_without_a_formula_has_nothing_of_it(self):
@@ -368,8 +349,7 @@ class RealTemplate(unittest.TestCase):
         found = [
             path.relative_to(root).as_posix()
             for path in new_repo.text_files(root)
-            if path.name != sync_template.MANIFEST
-            and "homebrew" in path.read_text(encoding="utf-8").lower()
+            if "homebrew" in path.read_text(encoding="utf-8").lower()
         ]
         self.assertEqual(found, [])
         self.assertEqual(new_repo.find_leftovers(root), [])
@@ -394,23 +374,51 @@ class RealTemplate(unittest.TestCase):
                 homebrew = "yes" if variant == "go-cli" else "no"
                 check(self.build(variant=variant, homebrew=homebrew) / "AGENTS.md")
 
-    def test_every_variant_names_its_template_and_manifest(self):
+    def test_every_variant_names_the_template_in_agents_md(self):
         for variant in new_repo.VARIANTS:
             with self.subTest(variant=variant):
                 root = self.build(name="demo-x", variant=variant)
                 agents = (root / "AGENTS.md").read_text(encoding="utf-8")
-                contributing = (root / "CONTRIBUTING.md").read_text(encoding="utf-8")
                 self.assertIn(f"template `{new_repo.TEMPLATE_NAME}`", agents)
-                self.assertIn(f"`{sync_template.MANIFEST}`", agents)
-                self.assertIn(f"`{sync_template.MANIFEST}`", contributing)
                 for path in new_repo.text_files(root):
                     text = path.read_text(encoding="utf-8")
-                    self.assertNotIn(".demo-x.json", text, path)
                     self.assertNotIn("template `demo-x`", text, path)
                 for name in new_repo.DOCUMENTS:
                     text = (root / name).read_text(encoding="utf-8")
                     self.assertNotRegex(text, "@[A-Z]+@")
                 self.assertEqual(new_repo.find_leftovers(root), [])
+
+    def test_a_private_repository_names_the_own_runner_for_actionlint(self):
+        label = f"self-hosted-runner:\n  labels:\n    - {new_repo.PRIVATE_RUNNER}\n"
+        cases = {
+            "apache-2.0": "# SPDX-License-Identifier: Apache-2.0\n",
+            "elastic-2.0": "# SPDX-License-Identifier: Elastic-2.0\n",
+            "none": "",
+        }
+        for license_, head in cases.items():
+            with self.subTest(license=license_):
+                root = self.build(visibility="private", variant="collection", license=license_)
+                text = (root / new_repo.ACTIONLINT_CONFIG).read_text(encoding="utf-8")
+                self.assertEqual(text, head + label)
+
+    def test_a_public_repository_has_no_actionlint_config(self):
+        root = self.build(variant="collection")
+        self.assertFalse((root / new_repo.ACTIONLINT_CONFIG).exists())
+
+    def test_the_pull_request_template_links_to_the_repository(self):
+        root = self.build(owner="acme", variant="collection")
+        text = (root / ".github/pull_request_template.md").read_text(encoding="utf-8")
+        self.assertIn("https://github.com/acme/demo/blob/main/CONTRIBUTING.md", text)
+        self.assertNotIn("release-me", text)
+
+    def test_no_variant_gets_a_sync(self):
+        for variant in new_repo.VARIANTS:
+            with self.subTest(variant=variant):
+                root = self.build(name="demo-x", variant=variant)
+                self.assertFalse((root / ".scaffold.json").exists())
+                self.assertFalse((root / "scripts/sync_template.py").exists())
+                for path in new_repo.text_files(root):
+                    self.assertNotIn("sync_template", path.read_text(encoding="utf-8"), path)
 
     SECTIONS = ["Purpose", "Users", "What it does", "What it does not do", "Basics"]
     TEMPLATE_NOTE = "This file describes the template itself."
@@ -443,14 +451,14 @@ class RealTemplate(unittest.TestCase):
 
 
 class Leftovers(unittest.TestCase):
-    ACCEPTED = f"template `{new_repo.TEMPLATE_NAME}`, `{sync_template.MANIFEST}`"
+    ACCEPTED = f"template `{new_repo.TEMPLATE_NAME}`"
 
     def found(self, name: str, text: str) -> list[str]:
         with tempfile.TemporaryDirectory() as directory:
             (Path(directory) / name).write_text(text + "\n", encoding="utf-8")
             return new_repo.find_leftovers(Path(directory))
 
-    def test_the_two_mentions_pass_in_a_root_document_only(self):
+    def test_the_mention_passes_in_a_root_document_only(self):
         for name in new_repo.DOCUMENTS:
             with self.subTest(name=name):
                 self.assertEqual(self.found(name, self.ACCEPTED), [])
@@ -470,13 +478,6 @@ class Leftovers(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "a.yaml").write_text("# scaffold:jobs\n", encoding="utf-8")
-            self.assertEqual(len(new_repo.find_leftovers(root)), 1)
-
-    def test_only_the_template_url_in_the_manifest_is_exempt(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            manifest = root / sync_template.MANIFEST
-            manifest.write_text(f'{{"template": "{new_repo.TEMPLATE_URL}",\n"x": "scaffold"}}\n')
             self.assertEqual(len(new_repo.find_leftovers(root)), 1)
 
     def test_a_binary_file_is_not_read(self):

@@ -5,6 +5,10 @@
     ".github/workflows/check.yaml",
     ".github/affected-checks*.json"
   ],
+  "actions-lint": [
+    ".github/workflows/**",
+    ".github/actionlint.yaml"
+  ],
   "agents-md": [
     "**/AGENTS.md",
     "**/CLAUDE.md",
