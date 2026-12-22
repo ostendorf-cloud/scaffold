@@ -27,6 +27,18 @@ class Commands(unittest.TestCase):
         self.assertIn("--signoff", steps[3][0])
         self.assertEqual(steps[0][0][steps[0][0].index("--variant") + 1], "website")
 
+    def test_each_variant_has_its_name_and_arguments(self):
+        cases = {
+            "go-cli": ("demo-tool", ["--homebrew", "yes"]),
+            "go-library": ("demo-client-go", []),
+            "website": ("demo", []),
+        }
+        for variant, (name, extra) in cases.items():
+            with self.subTest(variant=variant):
+                command = test_variant.commands(variant, Path("/tmp/x"))[0][0]
+                self.assertEqual(command[command.index("--name") + 1], name)
+                self.assertEqual(command[command.index("--target") + 2 :], extra)
+
     def test_the_wrong_number_of_arguments_is_wrong_usage(self):
         self.assertEqual(test_variant.main([]), 2)
 

@@ -1,0 +1,53 @@
+# SPDX-License-Identifier: Apache-2.0
+# yaml-language-server: $schema=https://goreleaser.com/static/schema.json
+version: 2
+
+project_name: scaffold
+
+builds:
+  - id: scaffold
+    main: ./cmd/scaffold
+    binary: scaffold
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - darwin
+      - linux
+      - windows
+    goarch:
+      - arm64
+      - amd64
+    ldflags:
+      - -s -w -X main.version={{ .Version }} -X main.revision={{ .ShortCommit }}
+
+archives:
+  - formats: [tar.gz]
+    name_template: "{{ .ProjectName }}_{{ .Os }}_{{ .Arch }}"
+    # Windows users unpack a zip, not a tarball.
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+
+checksum:
+  name_template: "{{ .ProjectName }}_{{ .Version }}_checksums.txt"
+
+# The checksums file is signed keyless with cosign, with the OIDC token of the release workflow.
+# The bundle holds the signature and the certificate. The archives have their checksums in the
+# file, so one signature covers them all. A local build passes --skip=sign, because cosign would
+# start an interactive sign-in.
+signs:
+  - id: checksums
+    cmd: cosign
+    artifacts: checksum
+    signature: "${artifact}.sigstore.json"
+    args:
+      - sign-blob
+      - --yes
+      - --bundle=${signature}
+      - ${artifact}
+
+# release-me creates the release, and release.yaml attaches the files to its draft with gh:
+# goreleaser cannot see a draft release. Without this block goreleaser check fails in a
+# repository that has no git remote.
+release:
+  disable: true

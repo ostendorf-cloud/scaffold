@@ -47,6 +47,8 @@ MANAGED = (
     "scripts/license_files.py",
     "scripts/affected_checks.py",
     "scripts/sync_template.py",
+    # The managed release.yaml of the variant go-cli calls it, so the two move together.
+    "scripts/publish_release_assets.py",
     "renovate.json",
     ".editorconfig",
     ".claude/settings.json",

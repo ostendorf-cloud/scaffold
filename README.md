@@ -23,11 +23,13 @@
 
 scaffold is one repository with a working base at its root and one overlay per kind of repository in `variants/`. A repository made from it passes `task check` on its first commit. It has the checks, the commit hook, the workflows, the release setup and the link to the skills plugin that every repository of ostendorf-cloud shares.
 
-| Variant      | For                                                                |
-| ------------ | ------------------------------------------------------------------ |
-| `collection` | A repository of files and scripts, such as skills or documentation |
-| `go-service` | A Go API with a Nuxt app, a landing page, docs, a chart and images |
-| `website`    | One static Nuxt site with the legal pages of the organization      |
+| Variant      | For                                                                           |
+| ------------ | ----------------------------------------------------------------------------- |
+| `collection` | A repository of files and scripts, such as skills or documentation            |
+| `go-cli`     | A Go command line tool with release archives and an optional Homebrew formula |
+| `go-library` | A Go module that other programs import                                        |
+| `go-service` | A Go API with a Nuxt app, a landing page, docs, a chart and images            |
+| `website`    | One static Nuxt site with the legal pages of the organization                 |
 
 ## 🚀 Quick start
 

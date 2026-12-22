@@ -1,0 +1,213 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# release-me opens and updates the release pull request. The merge of that pull request is the
+# approval: this workflow then tags the commit and creates the release. Nobody runs a release by
+# hand. A repository with images or a chart adds its publish jobs below the release job, and they
+# run only when the output `released` is `true`.
+#
+# Needs the variable GH_APP_RELEASE_CLIENT_ID and the secret GH_APP_RELEASE_PRIVATE_KEY of a
+# GitHub App that is installed on this repository with write access to contents, pull requests
+# and issues. Set them on the organization, or on this repository to override the organization.
+# Without the variable the job is skipped, not failed.
+#
+# The release is a draft. The job `assets` attaches the archives, the signed checksums file and
+# the provenance, and the job `publish` makes it public. When `assets` fails, the release stays a
+# draft: "Re-run failed jobs" of the run finishes it.
+# scaffold:homebrew begin
+#
+# The job `homebrew` writes the formula into ostendorf-cloud/homebrew-tap, so the GitHub App is
+# also installed there with write access to contents.
+# scaffold:homebrew end
+name: release
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [labeled, unlabeled]
+
+permissions:
+  contents: read
+
+# A label event has a group of its own, so it never cancels or displaces a publishing run.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && 'release-label' || 'release' }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # A label event only counts on a release pull request of this repository. The list is the
+    # default of release-me.yaml, spelled out: a condition cannot read the configuration.
+    if: >-
+      vars.GH_APP_RELEASE_CLIENT_ID != '' &&
+      (github.event_name == 'push' ||
+      (github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.event.pull_request.head.ref, 'release-me/') &&
+      contains(
+        fromJSON('["release: pending", "release: tagged", "release: alpha", "release: beta", "release: rc"]'),
+        github.event.label.name
+      )))
+    outputs:
+      released: ${{ steps.release-me.outputs.released }}
+      tag: ${{ fromJSON(steps.release-me.outputs.components).main.tag }}
+    steps:
+      - name: Mint an app token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.GH_APP_RELEASE_CLIENT_ID }}
+          private-key: ${{ secrets.GH_APP_RELEASE_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          # release-me reads and publishes the release branch with its own token, so the
+          # checkout keeps no credential in the git configuration.
+          persist-credentials: false
+          # A label event checks out the base branch, never the merge ref.
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.ref || github.sha }}
+          fetch-depth: 0
+
+      - name: Open the release pull request, tag and release
+        id: release-me
+        uses: ostendorf-cloud/release-me/action@57ee03933d0564f6c094448ccff32ef97ff69f5d # v0.7.0
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+
+  # Builds the archives of the tag and attaches them to the draft release. goreleaser signs the
+  # checksums file keyless with cosign. cosign and the attestation use the OIDC token of the run.
+  assets:
+    needs: release
+    if: needs.release.outputs.released == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      id-token: write
+      attestations: write
+    steps:
+      - name: Mint an app token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.GH_APP_RELEASE_CLIENT_ID }}
+          private-key: ${{ secrets.GH_APP_RELEASE_PRIVATE_KEY }}
+          permission-contents: write
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          persist-credentials: false
+          # A label event checks out the base branch, never the merge ref.
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.ref || github.sha }}
+          fetch-depth: 0
+
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+
+      - name: Build the assets and attach them to the draft release
+        id: assets
+        run: python scripts/publish_release_assets.py attach
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+          TAGS: ${{ needs.release.outputs.tag }}
+          # The script keeps the archives and the checksums file here for the attestation.
+          ATTEST_DIR: ${{ runner.temp }}/release-assets
+
+      # A failure here leaves the release without the attestation of its archives and does not
+      # block it: the signature of the checksums file is already attached.
+      - name: Attest the provenance of the release archives
+        if: steps.assets.outputs.attest == 'true'
+        continue-on-error: true
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            ${{ runner.temp }}/release-assets/*/*.tar.gz
+            ${{ runner.temp }}/release-assets/*/*.zip
+            ${{ runner.temp }}/release-assets/*/*_checksums.txt
+
+  # The only job that makes the release public.
+  publish:
+    needs: [release, assets]
+    if: needs.release.outputs.released == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Mint an app token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.GH_APP_RELEASE_CLIENT_ID }}
+          private-key: ${{ secrets.GH_APP_RELEASE_PRIVATE_KEY }}
+          permission-contents: write
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # A label event checks out the base branch, never the merge ref.
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.ref || github.sha }}
+
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install_args: python
+
+      - name: Publish the release
+        run: python scripts/publish_release_assets.py publish
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          TAGS: ${{ needs.release.outputs.tag }}
+  # scaffold:homebrew begin
+
+  # Writes the formula from the checksums file of the release, which is public by now. A failure
+  # leaves the release as it is, and the next release writes the formula again. A pre-release has
+  # a "-" in its tag and gets no formula.
+  homebrew:
+    needs: [release, publish]
+    if: needs.release.outputs.released == 'true' && !contains(needs.release.outputs.tag, '-')
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Mint a token for the tap
+        id: tap-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.GH_APP_RELEASE_CLIENT_ID }}
+          private-key: ${{ secrets.GH_APP_RELEASE_PRIVATE_KEY }}
+          owner: ostendorf-cloud
+          repositories: homebrew-tap
+          permission-contents: write
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # A label event checks out the base branch, never the merge ref.
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.ref || github.sha }}
+
+      # The script of the tap, at a pinned commit. The tap renders the formula, so this
+      # repository has no template for it. Move the pin to the newest commit of the tap that
+      # changed scripts/render_formula.py.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ostendorf-cloud/homebrew-tap
+          ref: 812220b6bea3ac9174261f253b2ff35e6e0b936c
+          path: tap-script
+          persist-credentials: false
+
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install_args: python task
+
+      # The script reads the token from GH_TOKEN and writes the formula to the main branch of
+      # the tap through the GitHub Contents API. GitHub signs that commit.
+      - name: Publish the formula
+        run: task release:formula
+        env:
+          GH_TOKEN: ${{ steps.tap-token.outputs.token }}
+          TAG: ${{ needs.release.outputs.tag }}
+  # scaffold:homebrew end

@@ -183,6 +183,9 @@ class Sync(Fixture):
 
 
 class Managed(unittest.TestCase):
+    def test_the_script_of_the_release_workflow_is_managed(self):
+        self.assertTrue(sync_template.is_managed("scripts/publish_release_assets.py"))
+
     def test_the_managed_files_are_the_listed_ones(self):
         self.assertTrue(sync_template.is_managed(".github/workflows/check.yaml"))
         self.assertTrue(sync_template.is_managed("scripts/check_wording.py"))

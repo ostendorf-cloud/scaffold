@@ -20,7 +20,13 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-NAME = "demo"
+# The name and the extra arguments of new_repo.py by variant. A name with hyphens shows a
+# variant that makes an invalid identifier from it, which "demo" would hide.
+RUNS: dict[str, tuple[str, tuple[str, ...]]] = {
+    "go-cli": ("demo-tool", ("--homebrew", "yes")),
+    "go-library": ("demo-client-go", ()),
+}
+DEFAULT_RUN: tuple[str, tuple[str, ...]] = ("demo", ())
 COMMIT_SUBJECT = "chore: start the repository"
 IDENTITY = ("-c", "user.name=Template Test", "-c", "user.email=template-test@example.com")
 
@@ -33,7 +39,8 @@ def clean_environment(environment: Mapping[str, str]) -> dict[str, str]:
 def commands(variant: str, target: Path) -> list[tuple[list[str], Path]]:
     """Returns the commands in order, each with the directory it runs in."""
     new_repo = [sys.executable, str(ROOT / "scripts" / "new_repo.py")]
-    new_repo += ["--name", NAME, "--variant", variant, "--target", str(target)]
+    name, extra = RUNS.get(variant, DEFAULT_RUN)
+    new_repo += ["--name", name, "--variant", variant, "--target", str(target), *extra]
     git = ["git", *IDENTITY, "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null"]
     return [
         (new_repo, ROOT),
@@ -52,7 +59,7 @@ def main(argv: Sequence[str]) -> int:
         return 2
     environment = clean_environment(os.environ)
     with tempfile.TemporaryDirectory() as directory:
-        target = Path(directory) / NAME
+        target = Path(directory) / RUNS.get(argv[0], DEFAULT_RUN)[0]
         for command, cwd in commands(argv[0], target):
             print(f"+ {' '.join(command)}", flush=True)
             code = subprocess.run(command, cwd=cwd, env=environment).returncode

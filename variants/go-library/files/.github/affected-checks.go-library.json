@@ -1,0 +1,23 @@
+{
+  "go-lint": [
+    "**/*.go",
+    "go.mod",
+    "go.sum",
+    ".golangci.yaml"
+  ],
+  "go-mod": [
+    "**/*.go",
+    "go.mod",
+    "go.sum"
+  ],
+  "go-test": [
+    "**/*.go",
+    "go.mod",
+    "go.sum"
+  ],
+  "go-vuln": [
+    "**/*.go",
+    "go.mod",
+    "go.sum"
+  ]
+}
