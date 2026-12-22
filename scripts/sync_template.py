@@ -25,6 +25,9 @@ files, as "edit by hand: <file>: <what>" followed by the text to use:
 - a missing test of a managed script
 - a wrong name of the template or of the manifest in AGENTS.md or CONTRIBUTING.md
 
+It does not list template changes to files that the repository owns. CONTRIBUTING.md of the
+template says how to take them over by hand.
+
 When --apply replaces this script, run it a second time: the running copy is the old one.
 
 Without --tag the newest tag of the template is used. With --apply the file records the new tag
