@@ -8,14 +8,6 @@
     ".npmrc",
     ".dockerignore"
   ],
-  "privacy": [
-    "privacy.yaml",
-    "scripts/check_privacy.py",
-    "apps/site/nuxt.config.ts",
-    "apps/site/public/**",
-    "apps/site/app/**",
-    "build/site/static-server.yaml"
-  ],
   "site-build": [
     "apps/site/**",
     "build/site/build.env",

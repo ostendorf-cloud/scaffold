@@ -49,6 +49,17 @@ Run `python scripts/sync_template.py` in a generated repository. It shows the di
 
 The script does not edit a file that the repository owns. It prints each edit that is left as `edit by hand: <file>: <what>` with the text to use: a task or a `check` dependency in `Taskfile.yaml`, a key in `.github/affected-checks*.json`, a missing test, a wrong template or manifest name in `AGENTS.md` or `CONTRIBUTING.md`. It exits with 1 while an edit is left, also with `--apply`. When `--apply` replaces `scripts/sync_template.py`, run it a second time, because the first run was the old copy.
 
+### Drop the privacy report of the variant website
+
+A repository of the variant `website` that has `privacy.yaml` drops the report and the check `privacy` with these steps. The footer link to the privacy page stays.
+
+1. Run `python scripts/sync_template.py --apply` with a tag that has this change. It removes the job `privacy` from `.github/workflows/check.yaml` if you have not changed that file. Otherwise delete the job by hand.
+2. Delete `privacy.yaml`, `scripts/check_privacy.py` and `tests/test_check_privacy.py`.
+3. In `Taskfile.yaml`, delete the task `check:privacy` and its entry in the `deps` of the task `check`. In `.github/affected-checks.website.json`, delete the key `privacy`.
+4. Delete the lines about `privacy.yaml` and the check `privacy` in `AGENTS.md`, `CONTRIBUTING.md` and `README.md`.
+5. In `.scaffold.json`, delete the entry `scripts/check_privacy.py` under `files`. If it stays, the script keeps printing `no longer in the template, kept: scripts/check_privacy.py` and exits with 1 without `--apply`.
+6. If `privacy` is a required status check of the repository, remove that requirement in `infrastructure` before you merge. A required check without its job blocks the merge.
+
 ## Add a variant
 
 1. Add `variants/<name>/files/` with the files that the variant adds, `variants/<name>/stacks` with the `gitignore-sync` stacks, and `variants/<name>/README.md` with one line about its use.
