@@ -5,6 +5,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -57,6 +58,15 @@ class Affected(unittest.TestCase):
 
     def test_no_changed_file_means_no_check(self):
         self.assertEqual(affected_checks.affected(CHECKS, []), [])
+
+
+class CheckJobs(unittest.TestCase):
+    def test_every_job_has_a_key_in_the_map(self):
+        workflow = ROOT / ".github" / "workflows" / "check.yaml"
+        jobs = workflow.read_text(encoding="utf-8").partition("\njobs:\n")[2]
+        ids = set(re.findall(r"^  ([A-Za-z0-9_-]+):[ \t]*$", jobs, re.MULTILINE))
+        self.assertIn("affected", ids)
+        self.assertEqual(ids - {"affected"} - set(affected_checks.load_map(ROOT)), set())
 
 
 class Main(unittest.TestCase):

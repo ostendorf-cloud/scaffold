@@ -1,5 +1,9 @@
 {
-  "scripts-test": [".github/workflows/*.yaml", "variants/*/fragments/*.yaml"],
+  "scripts-test": [
+    ".github/workflows/*.yaml",
+    "variants/*/fragments/*.yaml",
+    "variants/*/files/.github/affected-checks*.json"
+  ],
   "variant-collection": [
     "**",
     "!README.md",
