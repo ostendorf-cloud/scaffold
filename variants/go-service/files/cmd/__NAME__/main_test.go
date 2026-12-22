@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"io"
+	"maps"
 	"net"
 	"net/http"
 	"strings"
@@ -101,10 +102,29 @@ func fetch(ctx context.Context, url string) (int, error) {
 // TestServeAnswersAndStopsOnSIGTERM starts the whole server, calls it, sends SIGTERM to the test
 // process and expects exit code 0. It is not parallel: a signal reaches the whole process.
 func TestServeAnswersAndStopsOnSIGTERM(t *testing.T) {
+	serveAndStop(t, nil)
+}
+
+// TestServeStopsWhenNothingTakesTheMetrics does the same with an OTLP endpoint that nothing
+// listens on: the last export fails, and the exit code stays 0.
+func TestServeStopsWhenNothingTakesTheMetrics(t *testing.T) {
+	endpoint := "http://" + freeAddr(t)
+	// The SDK reads the endpoint from the environment of the process.
+	t.Setenv("OTEL_EXPORTER_OTLP_ENDPOINT", endpoint)
+	log := serveAndStop(t, map[string]string{"OTEL_EXPORTER_OTLP_ENDPOINT": endpoint})
+	if !strings.Contains(log, "telemetry flush failed") {
+		t.Errorf("the log %q does not name the failed flush", log)
+	}
+}
+
+// serveAndStop runs the server with the settings in extra, calls it, stops it and returns the log.
+func serveAndStop(t *testing.T, extra map[string]string) string {
+	t.Helper()
 	api, metrics := freeAddr(t), freeAddr(t)
 	env := map[string]string{
 		"API_LISTEN_ADDR": api, "API_METRICS_ADDR": metrics, "API_SHUTDOWN_TIMEOUT": "5s",
 	}
+	maps.Copy(env, extra)
 	getenv := func(key string) (string, bool) { v, ok := env[key]; return v, ok }
 
 	var stdout bytes.Buffer
@@ -139,6 +159,7 @@ func TestServeAnswersAndStopsOnSIGTERM(t *testing.T) {
 	case <-time.After(10 * time.Second):
 		t.Fatal("the server did not stop after SIGTERM")
 	}
+	return stdout.String()
 }
 
 // lockedWriter lets the test read what the server logs while it runs.

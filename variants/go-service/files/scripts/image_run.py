@@ -127,7 +127,7 @@ def answer_findings(
         findings.append(f"/api/v1/hello with an empty name answers {bad_hello[0]}, want 400")
     if post != 405:
         findings.append(f"POST /healthz answers {post}, want 405")
-    if metrics[0] != 200 or "http_requests_total" not in metrics[1]:
+    if metrics[0] != 200 or "http_server_request_duration_seconds_count" not in metrics[1]:
         findings.append(f"/metrics answers {metrics[0]} without the request counter")
     if not request_id:
         findings.append("the answer has no X-Request-ID header")
