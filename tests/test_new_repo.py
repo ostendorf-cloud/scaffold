@@ -281,6 +281,12 @@ class Build(unittest.TestCase):
         root = self.build()
         self.assertEqual((root / "CONCEPT.md").read_text(), "# Concept of demo\n")
 
+    def test_the_next_steps_name_the_concept(self):
+        for visibility in ("public", "private"):
+            with self.subTest(visibility=visibility):
+                steps = new_repo.follow_ups(options(visibility=visibility))
+                self.assertTrue(any(step.startswith("CONCEPT.md:") for step in steps))
+
     def test_the_manifest_records_the_parameters_and_the_hashes(self):
         root = self.build(owner="acme")
         manifest = json.loads((root / sync_template.MANIFEST).read_text())

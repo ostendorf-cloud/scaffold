@@ -509,6 +509,8 @@ def follow_ups(options: Options) -> list[str]:
         "git add -A && git commit -s -m 'chore: start the repository'",
         "task setup",
         "task check",
+        "CONCEPT.md: replace the text under each heading with the concept of this repository "
+        "and delete the instruction below the title",
     ]
     if options.homebrew == "yes":
         steps.append("Taskfile.yaml: fill in the description of the formula in release:formula")

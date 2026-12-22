@@ -39,6 +39,7 @@ The rules are the skills `commit` and `pull-request`: Conventional Commit, signe
    `--homebrew yes` (default `no`) adds the job that writes the Homebrew formula. The script exits with 2 when it comes with a variant other than `go-cli`, with `--visibility private` or with `--license none`. `go-cli` also refuses `--visibility private` on its own, because the keyless signature of a release writes the repository name to a public log. `go-library` refuses a name that gives a Go keyword or `main` as the package name, such as `type-go`.
 3. Commit, then run `task setup` again to set the hook path of the new repository, and `task check`. The check of the commit rules needs a commit.
 4. Make the changes in `infrastructure` that the script prints: the required status checks of the new repository, the runner group entry of a private repository, and removing `empty` from a repository that starts without a commit.
+5. Fill in `CONCEPT.md`, as the script prints: replace the text under each heading with the concept of the new repository and delete the instruction below the title.
 
 The script exits with 1 and names `file:line` when a file still holds the name of the template or a marker.
 

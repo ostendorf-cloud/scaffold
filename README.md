@@ -37,6 +37,8 @@ scaffold is one repository with a working base at its root and one overlay per k
 2. Run `python scripts/new_repo.py --name my-repo --variant collection`.
 3. Commit, then run `task check`.
 
+The copy starts with the `README.md` and the `CONCEPT.md` of the template. Step 2 replaces both, and you then fill in the new `CONCEPT.md`. If you do not run the script, replace `CONCEPT.md` with `templates/CONCEPT.md`, write the name of your repository for `@NAME@` and fill in each section.
+
 ## 🔒 Security
 
 Report a vulnerability as described in [SECURITY.md](SECURITY.md).
