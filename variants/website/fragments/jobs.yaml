@@ -2,7 +2,7 @@
 
   site-build:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'site-build')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'site-build')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -14,7 +14,7 @@
 
   site-format:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'site-format')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'site-format')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -26,7 +26,7 @@
 
   site-i18n:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'site-i18n')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'site-i18n')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -38,7 +38,7 @@
 
   site-lint:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'site-lint')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'site-lint')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -50,7 +50,7 @@
 
   site-seo:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'site-seo')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'site-seo')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -62,7 +62,7 @@
 
   site-test:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'site-test')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'site-test')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -74,7 +74,7 @@
 
   site-typecheck:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'site-typecheck')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'site-typecheck')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -86,7 +86,7 @@
 
   privacy:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'privacy')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'privacy')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -98,7 +98,7 @@
 
   image-build:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'image-build')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'image-build')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

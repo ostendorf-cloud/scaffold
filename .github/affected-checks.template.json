@@ -1,4 +1,5 @@
 {
+  "scripts-test": [".github/workflows/*.yaml", "variants/*/fragments/*.yaml"],
   "variant-collection": [
     "**",
     "!README.md",

@@ -2,7 +2,7 @@
 
   api-lint:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'api-lint')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'api-lint')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -14,7 +14,7 @@
 
   chart-docs:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'chart-docs')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'chart-docs')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -26,7 +26,7 @@
 
   chart-install:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'chart-install')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'chart-install')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -41,7 +41,7 @@
 
   chart-kubeconform:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'chart-kubeconform')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'chart-kubeconform')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -53,7 +53,7 @@
 
   chart-lint:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'chart-lint')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'chart-lint')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -65,7 +65,7 @@
 
   chart-unittest:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'chart-unittest')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'chart-unittest')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -77,7 +77,7 @@
 
   generate:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'generate')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'generate')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -89,7 +89,7 @@
 
   go-lint:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'go-lint')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'go-lint')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -101,7 +101,7 @@
 
   go-test:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'go-test')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'go-test')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -113,7 +113,7 @@
 
   go-vuln:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'go-vuln')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'go-vuln')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -125,7 +125,7 @@
 
   image-build:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'image-build')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'image-build')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -140,7 +140,7 @@
 
   image-run:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'image-run')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'image-run')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
