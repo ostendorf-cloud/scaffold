@@ -15,7 +15,22 @@ CHECK = WORKFLOWS / "check.yaml"
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import affected_checks  # noqa: E402
+import new_repo  # noqa: E402
 
+CODEQL = ROOT / ".github" / "workflows" / "codeql.yaml"
+LANGUAGE = re.compile(
+    r"^          - language: ([a-z-]+)\n            build-mode: ([a-z]+)$", re.MULTILINE
+)
+BASE_LANGUAGES = [("python", "none"), ("actions", "none")]
+GO_LANGUAGES = [("go", "autobuild")]
+SCRIPT_LANGUAGES = [("javascript-typescript", "none")]
+LANGUAGES = {
+    "collection": BASE_LANGUAGES,
+    "go-cli": BASE_LANGUAGES + GO_LANGUAGES,
+    "go-library": BASE_LANGUAGES + GO_LANGUAGES,
+    "go-service": BASE_LANGUAGES + GO_LANGUAGES + SCRIPT_LANGUAGES,
+    "website": BASE_LANGUAGES + SCRIPT_LANGUAGES,
+}
 JOB = re.compile(r"^  ([A-Za-z0-9_-]+):[ \t]*$", re.MULTILINE)
 CONDITION = (
     "${{{{ !cancelled() && {event}(needs.affected.result != 'success' || "
@@ -91,16 +106,34 @@ class ReleaseJobTest(unittest.TestCase):
                 self.assertEqual(job_without_comments(path, "release"), base)
 
 
+class CodeqlTest(unittest.TestCase):
+    def test_every_variant_analyzes_its_languages(self) -> None:
+        workflow = CODEQL.read_text(encoding="utf-8")
+        for variant in new_repo.VARIANTS:
+            with self.subTest(variant=variant):
+                directory = ROOT / "variants" / variant / "fragments"
+                paths = sorted(directory.glob(new_repo.FRAGMENTS["codeql"]))
+                fragments = {}
+                if paths:
+                    fragments["codeql"] = "\n".join(new_repo.fragment_text(p) for p in paths)
+                built = new_repo.insert_fragments(workflow, fragments)
+                self.assertEqual(LANGUAGE.findall(built), LANGUAGES[variant])
+
+    def test_no_variant_replaces_the_workflow(self) -> None:
+        # A full file in an overlay would hide the languages of the fragment.
+        self.assertEqual(list(ROOT.glob("variants/*/files/.github/workflows/codeql.yaml")), [])
+
+    def test_the_build_mode_comes_from_the_matrix(self) -> None:
+        workflow = CODEQL.read_text(encoding="utf-8")
+        self.assertIn("          build-mode: ${{ matrix.build-mode }}\n", workflow)
+
+
 class ConcurrencyTest(unittest.TestCase):
     def test_a_push_has_its_own_group(self) -> None:
-        overlays = sorted(ROOT.glob("variants/*/files/.github/workflows/codeql.yaml"))
-        self.assertTrue(overlays)
-        paths = [WORKFLOWS / "check.yaml", WORKFLOWS / "codeql.yaml", *overlays]
-        for path in paths:
-            name = path.stem
-            with self.subTest(file=path.relative_to(ROOT).as_posix()):
+        for name in ("check", "codeql"):
+            with self.subTest(workflow=name):
                 self.assertEqual(
-                    concurrency(path),
+                    concurrency(WORKFLOWS / f"{name}.yaml"),
                     [
                         f"  group: {name}-${{{{ github.event_name == 'push' && github.sha"
                         " || github.ref }}",

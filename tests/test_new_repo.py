@@ -65,7 +65,9 @@ def make_template(root: Path) -> None:
             "# SPDX-License-Identifier: Apache-2.0\njobs:\n  a:\n    runs-on: ubuntu-latest\n"
             "    env:\n      COMPOSE: docker compose\n"
         ),
-        ".github/workflows/codeql.yaml": "# SPDX-License-Identifier: Apache-2.0\n",
+        ".github/workflows/codeql.yaml": (
+            "# SPDX-License-Identifier: Apache-2.0\ninclude:\n  - python\n  # scaffold:codeql\n"
+        ),
         ".github/workflows/scorecard.yaml": "# SPDX-License-Identifier: Apache-2.0\n",
         "templates/README.md": "# @NAME@\n\n@BADGES@\n\n@LINKS@\n",
         "templates/CONTRIBUTING.md": "Contributing to @NAME@, @VARIANT@, @RUNNER@.\n",
@@ -77,6 +79,9 @@ def make_template(root: Path) -> None:
         "variants/extra/fragments/check-deps.yaml": "      - check:extra\n",
         "variants/extra/fragments/tasks.yaml": (
             "# SPDX-License-Identifier: Apache-2.0\n\n  check:extra:\n    cmds:\n      - echo\n"
+        ),
+        "variants/extra/fragments/codeql.yaml": (
+            "# SPDX-License-Identifier: Apache-2.0\n\n  - go\n"
         ),
         "variants/extra/fragments/agents.md": "The variant has a site.\n",
         "variants/extra/fragments/tasks.more.yaml": "  check:more:\n    cmds:\n      - echo\n",
@@ -97,7 +102,10 @@ class Fragments(unittest.TestCase):
         self.assertEqual(text, "a\n  check:x:\n    cmds: []\nb\n")
 
     def test_a_marker_without_a_fragment_is_removed(self):
-        self.assertEqual(new_repo.insert_fragments("a\n# scaffold:jobs\n", {}), "a\n")
+        for marker in ("jobs", "codeql"):
+            with self.subTest(marker=marker):
+                text = f"a\n# scaffold:{marker}\n"
+                self.assertEqual(new_repo.insert_fragments(text, {}), "a\n")
 
     def test_a_block_is_removed_with_its_lines(self):
         text = "a\n# scaffold:license begin\nb\n# scaffold:license end\nc\n"
@@ -235,6 +243,13 @@ class Build(unittest.TestCase):
         self.assertIn('go = "1"', (root / "mise.toml").read_text())
         self.assertEqual((root / "go.mod").read_text(), "module github.com/ostendorf-cloud/demo\n")
         self.assertEqual(no_tool.calls, [["gitignore-sync", "add", "node", "go"]])
+
+    def test_the_codeql_fragment_goes_into_the_workflow(self):
+        root = self.build()
+        self.assertEqual(
+            (root / ".github/workflows/codeql.yaml").read_text(),
+            "# SPDX-License-Identifier: Apache-2.0\ninclude:\n  - python\n  - go\n",
+        )
 
     def test_a_path_called_name_takes_the_name_of_the_repository(self):
         directory = tempfile.TemporaryDirectory()
