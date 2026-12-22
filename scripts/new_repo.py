@@ -17,11 +17,10 @@ template as it is.
 
 Steps: the overlay of the variant goes over the base. Its fragments go in at the marker
 comments. The documents of a new repository are written, and for a private repository
-.github/actionlint.yaml. The template values are replaced from
-one table. The license, the visibility and the .gitignore stacks are applied. What belongs to the
-template is deleted and every file is scanned for what is left of the template. Exits 0 when the
-repository is ready, 1 when something of the template is left, 2 for wrong usage or a missing
-tool.
+.github/actionlint.yaml. The template values are replaced from one table. The license, the
+visibility and the .gitignore stacks are applied. What belongs to the template is deleted and
+every file is scanned for what is left of the template. Exits 0 when the repository is ready, 1
+when something of the template is left, 2 for wrong usage or a missing tool.
 """
 
 from __future__ import annotations

@@ -18,7 +18,7 @@ task check
 
 | Check                                                    | Fails when                                                                |
 | -------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `actions-lint`                                           | A workflow is invalid for actionlint, or a `run` block for shellcheck    |
+| `actions-lint`                                           | A workflow is invalid for actionlint, or a `run` block for shellcheck     |
 | `agents-md`                                              | An `AGENTS.md` or `CLAUDE.md` is missing, misplaced or too long           |
 | `commit-subjects`, `commit-signoff`, `commit-signatures` | A commit has no Conventional Commit subject, no sign-off or no signature  |
 | `license-headers`, `license-spdx`                        | A source file has no SPDX line, or one that is not the license in LICENSE |
