@@ -10,7 +10,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-CHECK = ROOT / ".github" / "workflows" / "check.yaml"
+WORKFLOWS = ROOT / ".github" / "workflows"
+CHECK = WORKFLOWS / "check.yaml"
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import affected_checks  # noqa: E402
@@ -35,9 +36,17 @@ def values(job: str, key: str) -> list[str]:
     return re.findall(rf"^    {key}: (.*)$", job, re.MULTILINE)
 
 
-def concurrency(workflow: str) -> list[str]:
+def job_without_comments(path: Path, name: str) -> str:
+    """Returns a job of a workflow without the comments that lead to the next one."""
+    lines = jobs(path.read_text(encoding="utf-8"))[name].rstrip("\n").split("\n")
+    while lines and (not lines[-1].strip() or lines[-1].startswith("  #")):
+        lines.pop()
+    return "\n".join(lines)
+
+
+def concurrency(path: Path) -> list[str]:
     """Returns the lines of the concurrency block of a workflow."""
-    text = (ROOT / ".github" / "workflows" / f"{workflow}.yaml").read_text(encoding="utf-8")
+    text = path.read_text(encoding="utf-8")
     return text.partition("\nconcurrency:\n")[2].partition("\n\n")[0].splitlines()
 
 
@@ -72,12 +81,26 @@ class CheckJobsTest(unittest.TestCase):
                 self.assertEqual(found - set(checks), set())
 
 
+class ReleaseJobTest(unittest.TestCase):
+    def test_an_overlay_keeps_the_release_job_of_the_base(self) -> None:
+        base = job_without_comments(WORKFLOWS / "release.yaml", "release")
+        overlays = sorted(ROOT.glob("variants/*/files/.github/workflows/release.yaml"))
+        self.assertTrue(overlays)
+        for path in overlays:
+            with self.subTest(file=path.relative_to(ROOT).as_posix()):
+                self.assertEqual(job_without_comments(path, "release"), base)
+
+
 class ConcurrencyTest(unittest.TestCase):
     def test_a_push_has_its_own_group(self) -> None:
-        for name in ("check", "codeql"):
-            with self.subTest(workflow=name):
+        overlays = sorted(ROOT.glob("variants/*/files/.github/workflows/codeql.yaml"))
+        self.assertTrue(overlays)
+        paths = [WORKFLOWS / "check.yaml", WORKFLOWS / "codeql.yaml", *overlays]
+        for path in paths:
+            name = path.stem
+            with self.subTest(file=path.relative_to(ROOT).as_posix()):
                 self.assertEqual(
-                    concurrency(name),
+                    concurrency(path),
                     [
                         f"  group: {name}-${{{{ github.event_name == 'push' && github.sha"
                         " || github.ref }}",
@@ -86,7 +109,7 @@ class ConcurrencyTest(unittest.TestCase):
                 )
 
     def test_a_running_scan_is_not_canceled(self) -> None:
-        self.assertIn("  cancel-in-progress: false", concurrency("scorecard"))
+        self.assertIn("  cancel-in-progress: false", concurrency(WORKFLOWS / "scorecard.yaml"))
 
 
 if __name__ == "__main__":

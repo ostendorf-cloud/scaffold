@@ -324,6 +324,29 @@ class Build(unittest.TestCase):
         self.assertNotIn("shields.io", (root / "README.md").read_text())
 
 
+class RealTemplate(unittest.TestCase):
+    """The template of this repository. The variant checks cover one choice each."""
+
+    def build(self, **changes) -> Path:
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        root = Path(directory.name)
+        shutil.copytree(ROOT, root, ignore=new_repo.COPY_IGNORE, dirs_exist_ok=True)
+        new_repo.build(root, options(**changes), "dev", no_tool)
+        return root
+
+    def test_go_cli_without_a_formula_has_nothing_of_it(self):
+        root = self.build(name="demo-tool", variant="go-cli")
+        found = [
+            path.relative_to(root).as_posix()
+            for path in new_repo.text_files(root)
+            if path.name != sync_template.MANIFEST
+            and "homebrew" in path.read_text(encoding="utf-8").lower()
+        ]
+        self.assertEqual(found, [])
+        self.assertEqual(new_repo.find_leftovers(root), [])
+
+
 class Leftovers(unittest.TestCase):
     def test_a_planted_template_name_is_found_with_file_and_line(self):
         with tempfile.TemporaryDirectory() as directory:
