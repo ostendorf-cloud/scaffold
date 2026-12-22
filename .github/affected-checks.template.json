@@ -11,6 +11,20 @@
     "!AGENTS.md",
     "!SECURITY.md"
   ],
+  "variant-go-cli": [
+    "**",
+    "!README.md",
+    "!CONTRIBUTING.md",
+    "!AGENTS.md",
+    "!SECURITY.md"
+  ],
+  "variant-go-library": [
+    "**",
+    "!README.md",
+    "!CONTRIBUTING.md",
+    "!AGENTS.md",
+    "!SECURITY.md"
+  ],
   "variant-go-service": [
     "**",
     "!README.md",

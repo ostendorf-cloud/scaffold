@@ -10,7 +10,7 @@ The template a new repository of ostendorf-cloud starts from. The conventions co
 - `variants/<name>/stacks`: the `gitignore-sync` stacks to add, one line, comma separated.
 - `templates/`: the license texts and the README, CONTRIBUTING and AGENTS files of a generated repository.
 - `scripts/new_repo.py` turns the template into a repository. `scripts/sync_template.py` takes later template changes into one. `scripts/test_variant.py` proves a variant.
-- Markers are comments that start with `scaffold:`: `tools`, `tasks`, `check-deps` and `jobs` for fragments, `license begin` and `end`, `template begin` and `end` for blocks that `new_repo.py` removes.
+- Markers are comments that start with `scaffold:`: `tools`, `tasks`, `check-deps` and `jobs` for fragments, `license begin` and `end`, `template begin` and `end`, `homebrew begin` and `end` for blocks that `new_repo.py` removes.
 
 ## Commands
 
