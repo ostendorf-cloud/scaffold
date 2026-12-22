@@ -2,7 +2,7 @@
 
   docs-build:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'docs-build')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'docs-build')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -14,7 +14,7 @@
 
   docs-i18n:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'docs-i18n')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'docs-i18n')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -26,7 +26,7 @@
 
   docs-lint:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'docs-lint')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'docs-lint')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -38,7 +38,7 @@
 
   docs-links:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'docs-links')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'docs-links')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -50,7 +50,7 @@
 
   docs-test:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'docs-test')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'docs-test')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -62,7 +62,7 @@
 
   docs-typecheck:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'docs-typecheck')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'docs-typecheck')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -74,7 +74,7 @@
 
   landing-build:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'landing-build')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'landing-build')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -86,7 +86,7 @@
 
   landing-i18n:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'landing-i18n')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'landing-i18n')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -98,7 +98,7 @@
 
   landing-lint:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'landing-lint')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'landing-lint')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -110,7 +110,7 @@
 
   landing-test:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'landing-test')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'landing-test')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -122,7 +122,7 @@
 
   landing-typecheck:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'landing-typecheck')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'landing-typecheck')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -134,7 +134,7 @@
 
   web-build:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'web-build')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'web-build')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -146,7 +146,7 @@
 
   web-format:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'web-format')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'web-format')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -158,7 +158,7 @@
 
   web-generate:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'web-generate')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'web-generate')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -170,7 +170,7 @@
 
   web-i18n:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'web-i18n')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'web-i18n')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -182,7 +182,7 @@
 
   web-lint:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'web-lint')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'web-lint')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -194,7 +194,7 @@
 
   web-test:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'web-test')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'web-test')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -206,7 +206,7 @@
 
   web-typecheck:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'web-typecheck')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'web-typecheck')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

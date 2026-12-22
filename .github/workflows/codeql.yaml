@@ -12,8 +12,10 @@ on:
 permissions:
   contents: read
 
+# GitHub keeps one waiting run per group, so a shared group for the default branch would drop
+# commits. A push therefore has a group of its own.
 concurrency:
-  group: codeql-${{ github.ref }}
+  group: codeql-${{ github.event_name == 'push' && github.sha || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:

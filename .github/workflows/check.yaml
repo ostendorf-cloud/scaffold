@@ -2,7 +2,8 @@
 #
 # One job per check, named like the check. Each job runs exactly one task, the same one a person
 # runs locally. The first job lists the checks that the changed files can affect, and a check job
-# is skipped when it is not in the list. A push to the default branch runs every check.
+# is skipped when it is not in the list. A push to the default branch runs every check, and so does
+# every run in which the first job does not succeed.
 #
 # Variables and secrets: none. The jobs use only the token of the run.
 name: check
@@ -15,8 +16,10 @@ on:
 permissions:
   contents: read
 
+# GitHub keeps one waiting run per group, so a shared group for the default branch would drop
+# commits. A push therefore has a group of its own.
 concurrency:
-  group: check-${{ github.ref }}
+  group: check-${{ github.event_name == 'push' && github.sha || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -45,7 +48,7 @@ jobs:
   # history. On a push to the default branch the script passes without a request.
   commit-signatures:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'commit-signatures')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'commit-signatures')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -63,7 +66,7 @@ jobs:
   # Every commit of the pull request has a Signed-off-by line. It needs the history.
   commit-signoff:
     needs: affected
-    if: github.event_name == 'pull_request' && contains(fromJSON(needs.affected.outputs.checks), 'commit-signoff')
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'commit-signoff')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -80,7 +83,7 @@ jobs:
   # Every commit of the pull request has a Conventional Commit subject. Same checkout as above.
   commit-subjects:
     needs: affected
-    if: github.event_name == 'pull_request' && contains(fromJSON(needs.affected.outputs.checks), 'commit-subjects')
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'commit-subjects')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -96,7 +99,7 @@ jobs:
 
   gitignore:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'gitignore')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'gitignore')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -109,7 +112,7 @@ jobs:
   # scaffold:license begin
   license-headers:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'license-headers')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'license-headers')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -121,7 +124,7 @@ jobs:
 
   license-spdx:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'license-spdx')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'license-spdx')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -134,7 +137,7 @@ jobs:
 
   renovate-config:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'renovate-config')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'renovate-config')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -146,7 +149,7 @@ jobs:
 
   scripts-lint:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'scripts-lint')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'scripts-lint')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -158,7 +161,7 @@ jobs:
 
   scripts-test:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'scripts-test')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'scripts-test')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -170,7 +173,7 @@ jobs:
 
   spelling:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'spelling')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'spelling')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -182,7 +185,7 @@ jobs:
 
   wording:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'wording')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'wording')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -197,7 +200,7 @@ jobs:
   # only exist in the template.
   variant-collection:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'variant-collection')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'variant-collection')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -210,7 +213,7 @@ jobs:
   # Needs Docker for the chart and image checks, which the runner has.
   variant-go-service:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'variant-go-service')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'variant-go-service')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -225,7 +228,7 @@ jobs:
 
   variant-website:
     needs: affected
-    if: contains(fromJSON(needs.affected.outputs.checks), 'variant-website')
+    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'variant-website')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

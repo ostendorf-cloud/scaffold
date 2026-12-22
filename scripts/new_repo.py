@@ -65,6 +65,7 @@ TEMPLATE_ONLY = (
     "templates",
     "tests/test_new_repo.py",
     "tests/test_test_variant.py",
+    "tests/test_workflows.py",
     "scripts/new_repo.py",
     "scripts/test_variant.py",
     ".github/affected-checks.template.json",
