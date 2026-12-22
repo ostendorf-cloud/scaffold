@@ -78,5 +78,6 @@ $RECYCLE.BIN/
 
 # Own lines
 .tmp/
+dist/
 *.pem
 *.key

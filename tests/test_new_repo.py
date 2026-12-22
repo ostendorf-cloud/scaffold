@@ -147,6 +147,54 @@ class Values(unittest.TestCase):
         )
 
 
+class PackageName(unittest.TestCase):
+    def test_the_go_suffix_and_the_hyphens_go(self):
+        names = {
+            "enablebanking-go": "enablebanking",
+            "demo-client-go": "democlient",
+            "demo": "demo",
+        }
+        for name, package in names.items():
+            with self.subTest(name=name):
+                self.assertEqual(new_repo.package_name(name), package)
+
+    def test_the_package_name_is_replaced_before_the_repository_name(self):
+        values = new_repo.resolved_values(options(name="demo-client-go"))
+        text = "package scaffoldpkg // scaffold"
+        self.assertEqual(
+            new_repo.replace_values(text, values), "package democlient // demo-client-go"
+        )
+
+
+class Refusals(unittest.TestCase):
+    def refused(self, *arguments: str) -> str:
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            code = new_repo.main([*arguments])
+        self.assertEqual(code, 2)
+        return stderr.getvalue()
+
+    def test_each_combination_that_does_not_work_exits_two_and_says_why(self):
+        cli = ("--name", "demo", "--variant", "go-cli")
+        cases = {
+            "needs --variant go-cli": (
+                *("--name", "demo", "--variant", "go-library", "--homebrew", "yes"),
+            ),
+            "downloads without a login": (*cli, "--homebrew", "yes", "--visibility", "private"),
+            "a formula names one": (*cli, "--homebrew", "yes", "--license", "none"),
+            "public log": (*cli, "--visibility", "private"),
+            "the Go package 'type'": ("--name", "type-go", "--variant", "go-library"),
+            "the Go package 'main'": ("--name", "main", "--variant", "go-library"),
+        }
+        for reason, arguments in cases.items():
+            with self.subTest(reason=reason):
+                self.assertIn(reason, self.refused(*arguments))
+
+    def test_a_reserved_name_is_fine_where_it_names_no_package(self):
+        options_, _ = new_repo.parse(["--name", "type-go", "--variant", "collection"])
+        self.assertEqual(options_.name, "type-go")
+
+
 class Build(unittest.TestCase):
     def build(self, **changes) -> Path:
         directory = tempfile.TemporaryDirectory()
@@ -219,6 +267,34 @@ class Build(unittest.TestCase):
         self.assertEqual(manifest["parameters"]["owner"], "acme")
         self.assertEqual(manifest["files"], sync_template.managed_hashes(root))
         self.assertIn(".github/workflows/check.yaml", manifest["files"])
+
+    def test_the_manifest_records_the_formula_choice(self):
+        for choice in ("yes", "no"):
+            with self.subTest(homebrew=choice):
+                root = self.build(homebrew=choice)
+                manifest = json.loads((root / sync_template.MANIFEST).read_text())
+                self.assertEqual(manifest["parameters"]["homebrew"], choice)
+
+    def test_a_formula_block_stays_only_with_yes_also_inside_a_fragment(self):
+        block = "# scaffold:homebrew begin\n{}\n# scaffold:homebrew end\n"
+        for choice, kept in (("yes", True), ("no", False)):
+            with self.subTest(homebrew=choice):
+                directory = tempfile.TemporaryDirectory()
+                self.addCleanup(directory.cleanup)
+                root = Path(directory.name)
+                make_template(root)
+                (root / "variants/extra/files/note.txt").write_text(block.format("in a file"))
+                (root / "variants/extra/fragments/tasks.yaml").write_text(
+                    block.format("  in-a-fragment:")
+                )
+                new_repo.build(root, options(homebrew=choice), "dev", no_tool)
+                self.assertEqual("in a file" in (root / "note.txt").read_text(), kept)
+                self.assertEqual("in-a-fragment" in (root / "Taskfile.yaml").read_text(), kept)
+                self.assertEqual(new_repo.find_leftovers(root), [])
+
+    def test_the_next_steps_name_the_description_of_the_formula(self):
+        self.assertIn("formula", "\n".join(new_repo.follow_ups(options(homebrew="yes"))))
+        self.assertNotIn("formula", "\n".join(new_repo.follow_ups(options())))
 
     def test_license_none_deletes_the_license_and_its_checks(self):
         root = self.build(license="none")

@@ -2,9 +2,14 @@
 """Turns the template into a repository.
 
 Usage:
-    python scripts/new_repo.py --name <repo> --variant collection|go-service|website
+    python scripts/new_repo.py --name <repo>
+        --variant collection|go-cli|go-library|go-service|website
         [--owner ostendorf-cloud] [--domain <host>] [--license apache-2.0|elastic-2.0|none]
-        [--visibility public|private] [--target <dir>]
+        [--visibility public|private] [--homebrew yes|no] [--target <dir>]
+
+--homebrew yes adds the job that writes the Homebrew formula. It needs the variant go-cli, a
+public repository and a license. go-cli is always public, because the keyless signature of a
+release writes the repository name to a public log.
 
 Without --target the script works in place on the fresh copy of the template and deletes itself
 with the rest of the template. With --target it copies the template there first and leaves the
@@ -38,7 +43,36 @@ import wordmark  # noqa: E402
 
 TEMPLATE_URL = "https://github.com/ostendorf-cloud/scaffold"
 TEMPLATE_NAME = "scaffold"
-VARIANTS = ("collection", "go-service", "website")
+VARIANTS = ("collection", "go-cli", "go-library", "go-service", "website")
+GO_KEYWORDS = frozenset(
+    {
+        "break",
+        "case",
+        "chan",
+        "const",
+        "continue",
+        "default",
+        "defer",
+        "else",
+        "fallthrough",
+        "for",
+        "func",
+        "go",
+        "goto",
+        "if",
+        "import",
+        "interface",
+        "map",
+        "package",
+        "range",
+        "return",
+        "select",
+        "struct",
+        "switch",
+        "type",
+        "var",
+    }
+)
 LICENSES = {"apache-2.0": "Apache-2.0", "elastic-2.0": "Elastic-2.0"}
 PUBLIC_RUNNER = "ubuntu-latest"
 PRIVATE_RUNNER = "ostendorf-cloud-k3s"
@@ -49,12 +83,14 @@ PLACEHOLDER_DOMAIN = "scaffold.example.com"
 NAME_PATH = "__NAME__"
 HEAD_LINES = 5
 
-# The template values and what they become. {name}, {owner} and {domain} are the parameters.
+# The template values and what they become. {name}, {owner} and {domain} are the parameters,
+# {package} is the Go package name that follows from the name.
 # The longest value comes first, so a short one never rewrites a part of a long one.
 VALUES: tuple[tuple[str, str], ...] = (
     ("github.com/ostendorf-cloud/scaffold", "github.com/{owner}/{name}"),
     ("ostendorf-cloud/scaffold", "{owner}/{name}"),
     (PLACEHOLDER_DOMAIN, "{domain}"),
+    ("scaffoldpkg", "{package}"),
     ("scaffold", "{name}"),
 )
 
@@ -89,7 +125,9 @@ FRAGMENTS = {
     "jobs": "jobs*.yaml",
 }
 SINGLE_MARKER = re.compile(r"^[ \t]*(?:#|//)[ \t]*scaffold:(tools|tasks|check-deps|jobs)[ \t]*$")
-BLOCK_MARKER = re.compile(r"^[ \t]*(?:#|//)[ \t]*scaffold:(license|template) (begin|end)[ \t]*$")
+BLOCK_MARKER = re.compile(
+    r"^[ \t]*(?:#|//)[ \t]*scaffold:(license|template|homebrew) (begin|end)[ \t]*$"
+)
 SPDX_LINE = re.compile(r"^(.*SPDX-License-Identifier:[ \t]*)Apache-2\.0(.*)$")
 TEMPLATE_WORD = re.compile(re.escape(TEMPLATE_NAME) + r"|scaffold:", re.IGNORECASE)
 
@@ -102,6 +140,7 @@ class Options:
     domain: str = ""
     license: str = "apache-2.0"
     visibility: str = "public"
+    homebrew: str = "no"
 
     @property
     def domain_or_default(self) -> str:
@@ -114,6 +153,7 @@ class Options:
             "domain": self.domain_or_default,
             "license": self.license,
             "visibility": self.visibility,
+            "homebrew": self.homebrew,
         }
 
 
@@ -182,11 +222,37 @@ def replace_values(text: str, values: Sequence[tuple[str, str]]) -> str:
     return text.replace("\0", f"{TEMPLATE_NAME}:")
 
 
+def package_name(name: str) -> str:
+    """Returns the Go package name: the repository name without -go and without hyphens."""
+    return name.removesuffix("-go").replace("-", "")
+
+
+def refusal(options: Options) -> str:
+    """Returns why the options do not go together, or an empty string."""
+    if options.homebrew == "yes":
+        if options.variant != "go-cli":
+            return "--homebrew yes needs --variant go-cli, the only variant with a formula"
+        if options.visibility == "private":
+            return "--homebrew yes needs a public repository: Homebrew downloads without a login"
+        if options.license == "none":
+            return "--homebrew yes needs a license: a formula names one"
+    if options.variant == "go-cli" and options.visibility == "private":
+        return (
+            "go-cli needs a public repository: the keyless signature of a release writes the "
+            "repository name to a public log for good"
+        )
+    package = package_name(options.name)
+    if options.variant == "go-library" and (package in GO_KEYWORDS or package == "main"):
+        return f"the name {options.name!r} gives the Go package {package!r}, which Go reserves"
+    return ""
+
+
 def resolved_values(options: Options) -> list[tuple[str, str]]:
     parameters = {
         "name": options.name,
         "owner": options.owner,
         "domain": options.domain_or_default,
+        "package": package_name(options.name),
     }
     return [(old, new.format(**parameters)) for old, new in VALUES]
 
@@ -332,7 +398,11 @@ def build(root: Path, options: Options, tag: str, tool: Callable[[list[str], Pat
     """Makes the repository in root from the template that is in root."""
     fragments = apply_overlay(root, options)
     write_documents(root, options)
-    remove_blocks = {"template"} | ({"license"} if options.license == "none" else set())
+    remove_blocks = {"template"}
+    if options.license == "none":
+        remove_blocks.add("license")
+    if options.homebrew != "yes":
+        remove_blocks.add("homebrew")
     identifier = LICENSES.get(options.license)
     values = resolved_values(options)
     runner = PUBLIC_RUNNER if options.visibility == "public" else PRIVATE_RUNNER
@@ -415,6 +485,8 @@ def follow_ups(options: Options) -> list[str]:
         "task setup",
         "task check",
     ]
+    if options.homebrew == "yes":
+        steps.append("Taskfile.yaml: fill in the description of the formula in release:formula")
     if options.visibility == "private":
         steps.append(
             f"infrastructure: add {options.name} to runner_group_repositories, add its "
@@ -437,13 +509,22 @@ def parse(argv: Sequence[str]) -> tuple[Options, Path | None]:
     parser.add_argument("--domain", default="")
     parser.add_argument("--license", default="apache-2.0", choices=[*LICENSES, "none"])
     parser.add_argument("--visibility", default="public", choices=["public", "private"])
+    parser.add_argument("--homebrew", default="no", choices=["yes", "no"])
     parser.add_argument("--target", default="")
     args = parser.parse_args(argv)
     if not NAME_PATTERN.fullmatch(args.name):
         raise argparse.ArgumentError(None, f"the name {args.name!r} is not a repository name")
     options = Options(
-        args.name, args.variant, args.owner, args.domain, args.license, args.visibility
+        args.name,
+        args.variant,
+        args.owner,
+        args.domain,
+        args.license,
+        args.visibility,
+        args.homebrew,
     )
+    if reason := refusal(options):
+        raise argparse.ArgumentError(None, reason)
     return options, Path(args.target) if args.target else None
 
 
