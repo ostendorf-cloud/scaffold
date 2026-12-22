@@ -2,11 +2,14 @@
   "scripts-test": [
     ".github/workflows/*.yaml",
     "variants/*/fragments/*.yaml",
-    "variants/*/files/.github/affected-checks*.json"
+    "variants/*/files/.github/affected-checks*.json",
+    "CONCEPT.md",
+    "templates/*.md"
   ],
   "variant-collection": [
     "**",
     "!README.md",
+    "!CONCEPT.md",
     "!CONTRIBUTING.md",
     "!AGENTS.md",
     "!SECURITY.md"
@@ -14,6 +17,7 @@
   "variant-go-cli": [
     "**",
     "!README.md",
+    "!CONCEPT.md",
     "!CONTRIBUTING.md",
     "!AGENTS.md",
     "!SECURITY.md"
@@ -21,6 +25,7 @@
   "variant-go-library": [
     "**",
     "!README.md",
+    "!CONCEPT.md",
     "!CONTRIBUTING.md",
     "!AGENTS.md",
     "!SECURITY.md"
@@ -28,6 +33,7 @@
   "variant-go-service": [
     "**",
     "!README.md",
+    "!CONCEPT.md",
     "!CONTRIBUTING.md",
     "!AGENTS.md",
     "!SECURITY.md"
@@ -35,6 +41,7 @@
   "variant-website": [
     "**",
     "!README.md",
+    "!CONCEPT.md",
     "!CONTRIBUTING.md",
     "!AGENTS.md",
     "!SECURITY.md"

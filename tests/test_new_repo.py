@@ -57,6 +57,7 @@ def make_template(root: Path) -> None:
             '# SPDX-License-Identifier: Apache-2.0\n[tools]\ntask = "1"\n# scaffold:tools\n'
         ),
         "LICENSE": "Apache License\n",
+        "CONCEPT.md": "# Concept of the template\n",
         "scripts/check_license_headers.py": "# SPDX-License-Identifier: Apache-2.0\n",
         "scripts/new_repo.py": "# SPDX-License-Identifier: Apache-2.0\nx = 'scaffold'\n",
         "scripts/wordmark.py": (ROOT / "scripts" / "wordmark.py").read_text(encoding="utf-8"),
@@ -276,6 +277,16 @@ class Build(unittest.TestCase):
         self.assertIn("Agents of demo", (root / "AGENTS.md").read_text())
         self.assertIn("The variant has a site.", (root / "AGENTS.md").read_text())
 
+    def test_the_concept_comes_from_the_templates_directory(self):
+        root = self.build()
+        self.assertEqual((root / "CONCEPT.md").read_text(), "# Concept of demo\n")
+
+    def test_the_next_steps_name_the_concept(self):
+        for visibility in ("public", "private"):
+            with self.subTest(visibility=visibility):
+                steps = new_repo.follow_ups(options(visibility=visibility))
+                self.assertTrue(any(step.startswith("CONCEPT.md:") for step in steps))
+
     def test_the_manifest_records_the_parameters_and_the_hashes(self):
         root = self.build(owner="acme")
         manifest = json.loads((root / sync_template.MANIFEST).read_text())
@@ -401,15 +412,27 @@ class RealTemplate(unittest.TestCase):
                     self.assertNotRegex(text, "@[A-Z]+@")
                 self.assertEqual(new_repo.find_leftovers(root), [])
 
+    SECTIONS = ["Purpose", "Users", "What it does", "What it does not do", "Basics"]
+    TEMPLATE_NOTE = "This file describes the template itself."
+
+    def test_the_root_concept_says_that_it_describes_the_template(self):
+        text = (ROOT / "CONCEPT.md").read_text(encoding="utf-8")
+        lines = text.splitlines()
+        self.assertEqual(lines[0], f"# Concept of {new_repo.TEMPLATE_NAME}")
+        self.assertIn(self.TEMPLATE_NOTE, text.partition("\n## ")[0])
+        headings = [line.removeprefix("## ") for line in lines if line.startswith("## ")]
+        self.assertEqual(headings, self.SECTIONS)
+        self.assertLessEqual(len(text.split()), 800)
+
     def test_every_variant_has_a_concept_that_its_agents_md_names(self):
-        sections = ["Purpose", "Users", "What it does", "What it does not do", "Basics"]
         for variant in new_repo.VARIANTS:
             with self.subTest(variant=variant):
                 root = self.build(name="demo-x", variant=variant)
                 lines = (root / "CONCEPT.md").read_text(encoding="utf-8").splitlines()
                 self.assertEqual(lines[0], "# Concept of demo-x")
                 headings = [line.removeprefix("## ") for line in lines if line.startswith("## ")]
-                self.assertEqual(headings, sections)
+                self.assertEqual(headings, self.SECTIONS)
+                self.assertNotIn(self.TEMPLATE_NOTE, "\n".join(lines))
                 agents = (root / "AGENTS.md").read_text(encoding="utf-8")
                 self.assertIn("`CONCEPT.md`", agents)
 
