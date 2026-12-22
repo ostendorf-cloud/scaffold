@@ -119,6 +119,25 @@ class Main(unittest.TestCase):
             self.assertEqual(code, 0)
             self.assertEqual(json.loads(out.getvalue()), ["py"])
 
+    def test_a_moved_file_counts_with_its_old_path(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "old").mkdir()
+            (root / "new").mkdir()
+            (root / "old" / "a.py").write_text("x = 1\n", encoding="utf-8")
+            git = ["git", "-c", "user.name=a", "-c", "user.email=a@example.com"]
+            git += ["-c", "commit.gpgsign=false"]
+            for command in (
+                ["init", "-b", "main"],
+                ["add", "-A"],
+                ["commit", "-m", "base"],
+                ["mv", "old/a.py", "new/a.py"],
+                ["commit", "-m", "move"],
+            ):
+                subprocess.run([*git, *command], cwd=root, check=True, capture_output=True)
+            changed = affected_checks.changed_files(root, "HEAD~1", "HEAD")
+            self.assertEqual(sorted(changed or []), ["new/a.py", "old/a.py"])
+
     def test_wrong_usage_is_two(self):
         with contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(affected_checks.main(["--nope"]), 2)
