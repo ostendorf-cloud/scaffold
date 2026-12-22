@@ -5,6 +5,11 @@
     ".github/workflows/check.yaml",
     ".github/affected-checks*.json"
   ],
+  "agents-md": [
+    "**/AGENTS.md",
+    "**/CLAUDE.md",
+    "scripts/check_agents_md.py"
+  ],
   "commit-signatures": [
     "**"
   ],

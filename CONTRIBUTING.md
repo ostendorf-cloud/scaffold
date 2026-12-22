@@ -18,6 +18,7 @@ task check
 
 | Check                                                    | Fails when                                                                |
 | -------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `agents-md`                                              | An `AGENTS.md` or `CLAUDE.md` is missing, misplaced or too long           |
 | `commit-subjects`, `commit-signoff`, `commit-signatures` | A commit has no Conventional Commit subject, no sign-off or no signature  |
 | `license-headers`, `license-spdx`                        | A source file has no SPDX line, or one that is not the license in LICENSE |
 | `spelling`, `wording`                                    | Text uses British spelling or a pattern of generated prose                |
