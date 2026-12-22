@@ -47,6 +47,6 @@ Run `python scripts/sync_template.py` in a generated repository. It shows the di
 
 1. Add `variants/<name>/files/` with the files that the variant adds, `variants/<name>/stacks` with the `gitignore-sync` stacks, and `variants/<name>/README.md` with one line about its use.
 2. Add fragments in `variants/<name>/fragments/`: `tools.toml`, `tasks.yaml`, `check-deps.yaml`, `jobs.yaml`, and `agents.md`, `readme.md` or `contributing.md` to append to a document. Each is inserted at the marker comment with the same name. A job in `jobs.yaml` has the same `needs` and `if` as the existing ones.
-3. Add `.github/affected-checks.<name>.json` to the overlay so the new jobs know which files affect them.
+3. Add `.github/affected-checks.<name>.json` to the overlay so the new jobs know which files affect them. `scripts-test` fails when a job of the fragments has no key in that file.
 4. Add the name to `VARIANTS` in `scripts/new_repo.py`, a task `check:variant-<name>` in `Taskfile.yaml`, a job `variant-<name>` in `.github/workflows/check.yaml` and an entry in `.github/affected-checks.template.json`.
 5. Run `task check:variant-<name>`.

@@ -5,11 +5,15 @@ The standard library has no YAML parser, so the files are read as text.
 """
 
 import re
+import sys
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CHECK = ROOT / ".github" / "workflows" / "check.yaml"
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import affected_checks  # noqa: E402
 
 JOB = re.compile(r"^  ([A-Za-z0-9_-]+):[ \t]*$", re.MULTILINE)
 CONDITION = (
@@ -55,6 +59,17 @@ class CheckJobsTest(unittest.TestCase):
                     self.assertEqual(len(conditions), 1)
                     allowed = [CONDITION.format(event=event, name=name) for event in EVENTS]
                     self.assertIn(conditions[0], allowed)
+
+    def test_every_fragment_job_has_a_key_in_the_map_of_its_variant(self) -> None:
+        fragments = sorted(ROOT.glob("variants/*/fragments/jobs*.yaml"))
+        self.assertTrue(fragments)
+        for path in fragments:
+            file = path.relative_to(ROOT).as_posix()
+            with self.subTest(file=file):
+                found = set(jobs(path.read_text(encoding="utf-8")))
+                self.assertTrue(found, f"{file}: no job found")
+                checks = affected_checks.load_map(path.parent.parent / "files")
+                self.assertEqual(found - set(checks), set())
 
 
 class ConcurrencyTest(unittest.TestCase):

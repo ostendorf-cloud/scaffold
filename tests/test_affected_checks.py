@@ -5,6 +5,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -57,6 +58,15 @@ class Affected(unittest.TestCase):
 
     def test_no_changed_file_means_no_check(self):
         self.assertEqual(affected_checks.affected(CHECKS, []), [])
+
+
+class CheckJobs(unittest.TestCase):
+    def test_every_job_has_a_key_in_the_map(self):
+        workflow = ROOT / ".github" / "workflows" / "check.yaml"
+        jobs = workflow.read_text(encoding="utf-8").partition("\njobs:\n")[2]
+        ids = set(re.findall(r"^  ([A-Za-z0-9_-]+):[ \t]*$", jobs, re.MULTILINE))
+        self.assertIn("affected", ids)
+        self.assertEqual(ids - {"affected"} - set(affected_checks.load_map(ROOT)), set())
 
 
 class Main(unittest.TestCase):
@@ -118,6 +128,25 @@ class Main(unittest.TestCase):
                 code = affected_checks.main(["--base", "HEAD~1", "--head", "HEAD"], root)
             self.assertEqual(code, 0)
             self.assertEqual(json.loads(out.getvalue()), ["py"])
+
+    def test_a_moved_file_counts_with_its_old_path(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "old").mkdir()
+            (root / "new").mkdir()
+            (root / "old" / "a.py").write_text("x = 1\n", encoding="utf-8")
+            git = ["git", "-c", "user.name=a", "-c", "user.email=a@example.com"]
+            git += ["-c", "commit.gpgsign=false"]
+            for command in (
+                ["init", "-b", "main"],
+                ["add", "-A"],
+                ["commit", "-m", "base"],
+                ["mv", "old/a.py", "new/a.py"],
+                ["commit", "-m", "move"],
+            ):
+                subprocess.run([*git, *command], cwd=root, check=True, capture_output=True)
+            changed = affected_checks.changed_files(root, "HEAD~1", "HEAD")
+            self.assertEqual(sorted(changed or []), ["new/a.py", "old/a.py"])
 
     def test_wrong_usage_is_two(self):
         with contextlib.redirect_stderr(io.StringIO()):

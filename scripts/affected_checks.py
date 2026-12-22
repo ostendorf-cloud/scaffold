@@ -98,7 +98,7 @@ def affected(checks: Mapping[str, list[str]], changed: Sequence[str] | None) -> 
 def changed_files(root: Path, base: str, head: str) -> list[str] | None:
     """Returns the files that differ between base and head, or None when git cannot say."""
     result = subprocess.run(
-        ["git", "diff", "--name-only", "-z", f"{base}...{head}"],
+        ["git", "diff", "--name-only", "--no-renames", "-z", f"{base}...{head}"],
         cwd=root,
         capture_output=True,
         text=True,
