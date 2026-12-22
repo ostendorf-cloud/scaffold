@@ -4,7 +4,7 @@ The skills apply and are not repeated here.
 
 Ask the user by the skill `ask-user`: through the question tool, not as text at the end of a message. A run without a person returns the question and does not guess.
 
-Fill in one sentence about the repository.
+Fill in one sentence about the repository. `CONCEPT.md` says what it does and what it leaves out.
 
 ## Commands
 
