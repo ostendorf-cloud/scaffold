@@ -17,6 +17,7 @@ import (
 	"github.com/ostendorf-cloud/scaffold/internal/api/gen"
 	"github.com/ostendorf-cloud/scaffold/internal/hello"
 	"github.com/ostendorf-cloud/scaffold/internal/httpserver"
+	"github.com/ostendorf-cloud/scaffold/internal/telemetry"
 )
 
 // lockedBuffer is a bytes.Buffer that several goroutines may write to.
@@ -40,15 +41,21 @@ func (b *lockedBuffer) String() string {
 // fixture is a router with a log that the test can read.
 type fixture struct {
 	handler   http.Handler
-	metrics   *httpserver.Metrics
+	telemetry telemetry.Telemetry
 	lifecycle *httpserver.Lifecycle
 	log       *lockedBuffer
 }
 
 func newFixture(t *testing.T, api gen.StrictServerInterface) *fixture {
 	t.Helper()
+	noEnv := func(string) (string, bool) { return "", false }
+	tel, err := telemetry.Setup(t.Context(), noEnv, "scaffold")
+	if err != nil {
+		t.Fatalf("set up the telemetry: %v", err)
+	}
+	t.Cleanup(func() { _ = tel.Shutdown(context.Background()) })
 	f := &fixture{
-		metrics:   httpserver.NewMetrics(),
+		telemetry: tel,
 		lifecycle: httpserver.NewLifecycle(),
 		log:       &lockedBuffer{},
 	}
@@ -57,10 +64,10 @@ func newFixture(t *testing.T, api gen.StrictServerInterface) *fixture {
 	}
 	var n int
 	f.handler = httpserver.New(httpserver.Options{
-		Logger:    slog.New(slog.NewJSONHandler(f.log, &slog.HandlerOptions{Level: slog.LevelDebug})),
-		Metrics:   f.metrics,
-		Lifecycle: f.lifecycle,
-		API:       api,
+		Logger:        slog.New(telemetry.NewLogHandler(slog.NewJSONHandler(f.log, &slog.HandlerOptions{Level: slog.LevelDebug}))),
+		MeterProvider: tel.MeterProvider,
+		Lifecycle:     f.lifecycle,
+		API:           api,
 		NewID: func() string {
 			n++
 			return "generated-" + strconv.Itoa(n)

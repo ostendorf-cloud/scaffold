@@ -13,9 +13,12 @@ import (
 	"syscall"
 	"time"
 
+	"go.opentelemetry.io/otel"
+
 	"github.com/ostendorf-cloud/scaffold/internal/config"
 	"github.com/ostendorf-cloud/scaffold/internal/hello"
 	"github.com/ostendorf-cloud/scaffold/internal/httpserver"
+	"github.com/ostendorf-cloud/scaffold/internal/telemetry"
 )
 
 // Set by the linker: -X main.version=... -X main.revision=...
@@ -76,6 +79,10 @@ func run(args []string, getenv config.Getenv, stdout, stderr io.Writer) int {
 	return 0
 }
 
+// flushTimeout is how long the last export over OTLP may take. It fits into the time a pod has
+// left after the drain delay and the shutdown of the server.
+const flushTimeout = 3 * time.Second
+
 // healthcheckWait is how long `healthcheck` tries again, from API_HEALTHCHECK_WAIT, for example
 // 15s. A missing or invalid value means no wait.
 func healthcheckWait(getenv config.Getenv) time.Duration {
@@ -96,26 +103,44 @@ func execute(ctx context.Context, command string, getenv config.Getenv, stdout i
 		return httpserver.HealthcheckWithin(ctx, cfg.ListenAddr, healthcheckWait(getenv))
 	}
 
-	logger := slog.New(slog.NewJSONHandler(stdout, &slog.HandlerOptions{Level: cfg.LogLevel}))
+	logger := slog.New(telemetry.NewLogHandler(slog.NewJSONHandler(stdout, &slog.HandlerOptions{Level: cfg.LogLevel})))
 	logger.InfoContext(ctx, "starting", "version", version, "revision", revision)
-	return serve(ctx, logger, cfg)
+	return serve(ctx, logger, getenv, cfg)
 }
 
-func serve(ctx context.Context, logger *slog.Logger, cfg config.Config) error {
+// flush sends the last telemetry. A failure does not change how the process ends.
+func flush(ctx context.Context, logger *slog.Logger, shutdown func(context.Context) error) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), flushTimeout)
+	defer cancel()
+	if err := shutdown(ctx); err != nil {
+		logger.WarnContext(ctx, "telemetry flush failed", "error", err)
+	}
+}
+
+func serve(ctx context.Context, logger *slog.Logger, getenv config.Getenv, cfg config.Config) error {
+	// Without a handler a failed export is plain text on stderr.
+	otel.SetErrorHandler(otel.ErrorHandlerFunc(func(err error) {
+		logger.WarnContext(ctx, "telemetry failed", "error", err)
+	}))
+	tel, err := telemetry.Setup(ctx, getenv, program)
+	if err != nil {
+		return err
+	}
+	defer flush(ctx, logger, tel.Shutdown)
+
 	lifecycle := httpserver.NewLifecycle()
-	metrics := httpserver.NewMetrics()
 	handler := httpserver.New(httpserver.Options{
-		Logger:    logger,
-		Metrics:   metrics,
-		Lifecycle: lifecycle,
-		API:       hello.Handlers{},
+		Logger:        logger,
+		MeterProvider: tel.MeterProvider,
+		Lifecycle:     lifecycle,
+		API:           hello.Handlers{},
 	})
 
 	api, err := httpserver.Listen(ctx, httpserver.NewServer(cfg.ListenAddr, handler))
 	if err != nil {
 		return err
 	}
-	metricsServer, err := httpserver.Listen(ctx, httpserver.NewMetricsServer(cfg.MetricsAddr, metrics))
+	metricsServer, err := httpserver.Listen(ctx, httpserver.NewMetricsServer(cfg.MetricsAddr, tel.MetricsHandler))
 	if err != nil {
 		_ = api.Listener.Close()
 		return err

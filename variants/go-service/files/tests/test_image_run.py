@@ -21,7 +21,7 @@ GOOD_ANSWERS = {
     "hello": (200, '{"message":"Hello, Ada!"}'),
     "bad_hello": (400, "{}"),
     "post": 405,
-    "metrics": (200, "http_requests_total 1"),
+    "metrics": (200, "http_server_request_duration_seconds_count 1"),
     "request_id": "abc",
 }
 

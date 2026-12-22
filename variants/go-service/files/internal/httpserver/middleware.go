@@ -115,9 +115,9 @@ func requestIDMiddleware(logger *slog.Logger, newID func() string) Middleware {
 	}
 }
 
-// observeMiddleware writes one log line per request and counts it. The route is the pattern the
-// router matched, never the raw path, so the label stays bounded.
-func observeMiddleware(m *Metrics, route func(*http.Request) string) Middleware {
+// logMiddleware writes one log line per request. The route is the pattern the router matched,
+// so the field has few values.
+func logMiddleware(route func(*http.Request) string) Middleware {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			start := time.Now()
@@ -126,7 +126,6 @@ func observeMiddleware(m *Metrics, route func(*http.Request) string) Middleware 
 
 			pattern := route(r)
 			elapsed := time.Since(start)
-			m.observe(r.Method, pattern, rec.status, elapsed)
 
 			level := slog.LevelInfo
 			switch {

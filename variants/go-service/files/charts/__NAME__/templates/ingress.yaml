@@ -7,9 +7,9 @@ metadata:
   name: {{ include "scaffold.fullname" . }}
   labels:
     {{- include "scaffold.labels" $ctx | nindent 4 }}
-  {{- with .Values.ingressAnnotations }}
+  {{- with include "scaffold.annotations" (dict "root" . "extra" .Values.ingressAnnotations) }}
   annotations:
-    {{- toYaml . | nindent 4 }}
+    {{- . | nindent 4 }}
   {{- end }}
 spec:
   {{- with .Values.ingressClassName }}

@@ -100,7 +100,7 @@ func TestRecoverMiddleware(t *testing.T) {
 			var gotAbort any
 			rec := httptest.NewRecorder()
 			h := chain(tt.handler, func(next http.Handler) http.Handler {
-				// The recorder of the observe middleware sits outside the recover middleware.
+				// The recorder of the log middleware sits outside the recover middleware.
 				return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 					next.ServeHTTP(&recorder{ResponseWriter: w, status: http.StatusOK}, r)
 				})

@@ -24,16 +24,41 @@
 {{/* Selector labels. Argument: dict "root" . "component" "api" */}}
 {{- define "scaffold.selectorLabels" -}}
 app.kubernetes.io/name: {{ include "scaffold.name" .root }}
-app.kubernetes.io/instance: {{ .root.Release.Name }}
+app.kubernetes.io/instance: {{ .root.Release.Name | quote }}
 app.kubernetes.io/component: {{ .component }}
 {{- end }}
 
-{{/* All labels. Argument: dict "root" . "component" "api" */}}
-{{- define "scaffold.labels" -}}
+{{/* The labels the chart sets itself. Argument: dict "root" . "component" "api" */}}
+{{- define "scaffold.chartLabels" -}}
 helm.sh/chart: {{ include "scaffold.chart" .root }}
 {{ include "scaffold.selectorLabels" . }}
 app.kubernetes.io/version: {{ .root.Chart.AppVersion | quote }}
 app.kubernetes.io/managed-by: {{ .root.Release.Service }}
+{{- end }}
+
+{{/*
+Merges maps, a later one wins. Argument: a list of maps. Sprig's `merge` would replace an empty value.
+*/}}
+{{- define "scaffold.mergeMaps" -}}
+{{- $merged := dict }}
+{{- range . }}{{ range $key, $value := . }}{{ $_ := set $merged $key $value }}{{ end }}{{ end }}
+{{- with $merged }}{{ toYaml . }}{{ end }}
+{{- end }}
+
+{{/*
+All labels: `additionalLabels`, then the ones of the pod, then the ones of the chart, which win.
+Argument: dict "root" . "component" "api", for a pod also "extra" .Values.podLabels
+*/}}
+{{- define "scaffold.labels" -}}
+{{- include "scaffold.mergeMaps" (list .root.Values.additionalLabels .extra (include "scaffold.chartLabels" . | fromYaml)) }}
+{{- end }}
+
+{{/*
+All annotations: `additionalAnnotations`, then the ones of the pod or resource, which win. Empty without any.
+Argument: dict "root" ., with "extra" for the annotations of the pod or resource.
+*/}}
+{{- define "scaffold.annotations" -}}
+{{- include "scaffold.mergeMaps" (list .root.Values.additionalAnnotations .extra) }}
 {{- end }}
 
 {{/* The image reference: the digest when set, else the tag, which defaults to the appVersion. */}}

@@ -2,6 +2,10 @@
 # Every option on.
 imagePullSecrets:
   - name: registry-pull
+additionalLabels:
+  example.com/cost-center: "platform"
+additionalAnnotations:
+  example.com/owner: "platform"
 imageTag: "1.2.3"
 replicaCount: 2
 logLevel: "debug"
@@ -25,6 +29,22 @@ tolerations:
     operator: Equal
     value: api
     effect: NoSchedule
+topologySpreadConstraints:
+  - maxSkew: 1
+    topologyKey: kubernetes.io/hostname
+    whenUnsatisfiable: ScheduleAnyway
+    labelSelector:
+      matchLabels:
+        app.kubernetes.io/component: api
+priorityClassName: "system-cluster-critical"
+extraVolumes:
+  - name: scratch
+    emptyDir: {}
+extraVolumeMounts:
+  - name: scratch
+    mountPath: /scratch
+serviceAnnotations:
+  example.com/scrape: "yes"
 serviceAccountAnnotations:
   example.com/role: "api"
 ingressEnabled: true
@@ -38,6 +58,8 @@ httpRouteEnabled: true
 httpRouteParentRefs:
   - name: gateway
     namespace: infra
+httpRouteAnnotations:
+  example.com/note: "route"
 networkPolicyEnabled: true
 networkPolicyIngressFrom:
   - namespaceSelector:

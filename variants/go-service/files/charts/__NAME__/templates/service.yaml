@@ -6,6 +6,10 @@ metadata:
   name: {{ include "scaffold.fullname" . }}
   labels:
     {{- include "scaffold.labels" $ctx | nindent 4 }}
+  {{- with include "scaffold.annotations" (dict "root" . "extra" .Values.serviceAnnotations) }}
+  annotations:
+    {{- . | nindent 4 }}
+  {{- end }}
 spec:
   type: {{ .Values.serviceType }}
   selector:

@@ -28,3 +28,5 @@ python scripts/sync_template.py --apply    # write it
 ```
 
 The script replaces a managed file only while it still has the hash that `@MANIFEST@` records. A file that you changed is reported and kept. Make each edit that the script prints as `edit by hand` yourself, and run it a second time when it replaced itself.
+
+The script does not list template changes to files that the repository owns. The `CONTRIBUTING.md` of the template `@TEMPLATE@` says how to take them over by hand.
