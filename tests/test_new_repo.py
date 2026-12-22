@@ -405,6 +405,12 @@ class RealTemplate(unittest.TestCase):
         root = self.build(variant="collection")
         self.assertFalse((root / new_repo.ACTIONLINT_CONFIG).exists())
 
+    def test_the_pull_request_template_links_to_the_repository(self):
+        root = self.build(owner="acme", variant="collection")
+        text = (root / ".github/pull_request_template.md").read_text(encoding="utf-8")
+        self.assertIn("https://github.com/acme/demo/blob/main/CONTRIBUTING.md", text)
+        self.assertNotIn("release-me", text)
+
     def test_no_variant_gets_a_sync(self):
         for variant in new_repo.VARIANTS:
             with self.subTest(variant=variant):
