@@ -82,7 +82,7 @@ PLACEHOLDER_DOMAIN = "scaffold.example.com"
 # A directory or file of this name takes the name of the repository, for example cmd/__NAME__.
 NAME_PATH = "__NAME__"
 # The documents of a new repository, written from the templates directory.
-DOCUMENTS = ("README.md", "CONTRIBUTING.md", "AGENTS.md")
+DOCUMENTS = ("README.md", "CONTRIBUTING.md", "AGENTS.md", "CONCEPT.md")
 HEAD_LINES = 5
 
 # The template values and what they become. {name}, {owner} and {domain} are the parameters,
@@ -369,7 +369,7 @@ def apply_overlay(root: Path, options: Options) -> dict[str, str]:
 
 
 def write_documents(root: Path, options: Options) -> None:
-    """Writes README.md, CONTRIBUTING.md and AGENTS.md of the new repository."""
+    """Writes README.md, CONTRIBUTING.md, AGENTS.md and CONCEPT.md of the new repository."""
     templates = root / "templates"
     for name in DOCUMENTS:
         text = render_document((templates / name).read_text(encoding="utf-8"), options)

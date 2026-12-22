@@ -73,6 +73,7 @@ def make_template(root: Path) -> None:
         "templates/README.md": "# @NAME@\n\n@BADGES@\n\n@LINKS@\n",
         "templates/CONTRIBUTING.md": "Contributing to @NAME@, @VARIANT@, @RUNNER@.\n",
         "templates/AGENTS.md": "Agents of @NAME@ with the license @LICENSE@.\n",
+        "templates/CONCEPT.md": "# Concept of @NAME@\n",
         "templates/licenses/apache-2.0.txt": "Apache License\n",
         "templates/licenses/elastic-2.0.txt": "Elastic License 2.0\n",
         "variants/extra/files/site/index.html": '<a href="https://scaffold.example.com">x</a>\n',
@@ -399,6 +400,18 @@ class RealTemplate(unittest.TestCase):
                     text = (root / name).read_text(encoding="utf-8")
                     self.assertNotRegex(text, "@[A-Z]+@")
                 self.assertEqual(new_repo.find_leftovers(root), [])
+
+    def test_every_variant_has_a_concept_that_its_agents_md_names(self):
+        sections = ["Purpose", "Users", "What it does", "What it does not do", "Basics"]
+        for variant in new_repo.VARIANTS:
+            with self.subTest(variant=variant):
+                root = self.build(name="demo-x", variant=variant)
+                lines = (root / "CONCEPT.md").read_text(encoding="utf-8").splitlines()
+                self.assertEqual(lines[0], "# Concept of demo-x")
+                headings = [line.removeprefix("## ") for line in lines if line.startswith("## ")]
+                self.assertEqual(headings, sections)
+                agents = (root / "AGENTS.md").read_text(encoding="utf-8")
+                self.assertIn("`CONCEPT.md`", agents)
 
     def test_the_document_templates_use_the_placeholders(self):
         for path in sorted((ROOT / "templates").glob("*.md")):
