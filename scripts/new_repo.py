@@ -123,8 +123,11 @@ FRAGMENTS = {
     "tasks": "tasks*.yaml",
     "check-deps": "check-deps*.yaml",
     "jobs": "jobs*.yaml",
+    "codeql": "codeql*.yaml",
 }
-SINGLE_MARKER = re.compile(r"^[ \t]*(?:#|//)[ \t]*scaffold:(tools|tasks|check-deps|jobs)[ \t]*$")
+SINGLE_MARKER = re.compile(
+    r"^[ \t]*(?:#|//)[ \t]*scaffold:(tools|tasks|check-deps|jobs|codeql)[ \t]*$"
+)
 BLOCK_MARKER = re.compile(
     r"^[ \t]*(?:#|//)[ \t]*scaffold:(license|template|homebrew) (begin|end)[ \t]*$"
 )
