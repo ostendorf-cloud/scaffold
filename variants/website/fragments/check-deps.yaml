@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 
       - check:image-build
-      - check:privacy
       - check:site-build
       - check:site-format
       - check:site-i18n

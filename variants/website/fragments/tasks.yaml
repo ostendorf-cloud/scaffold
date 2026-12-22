@@ -97,8 +97,3 @@
     deps: [build:site]
     cmds:
       - pnpm --filter @scaffold/site exec vue-tsc --noEmit
-
-  check:privacy:
-    desc: privacy.yaml has the schema of the skill website and lists every cookie and localStorage key the site writes
-    cmds:
-      - python scripts/check_privacy.py

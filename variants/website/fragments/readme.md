@@ -8,4 +8,4 @@ task build:site  # static files in apps/site/.output/public
 task image:site  # the image localhost/scaffold-site:dev
 ```
 
-The pages are at `/en-US/` and `/de-DE/`. `privacy.yaml` lists what the site stores and which processors it uses.
+The pages are at `/en-US/` and `/de-DE/`.
