@@ -27,4 +27,4 @@ python scripts/sync_template.py            # show what a newer tag changes
 python scripts/sync_template.py --apply    # write it
 ```
 
-The script replaces a managed file only while it still has the hash that `.scaffold.json` records. A file that you changed is reported and kept.
+The script replaces a managed file only while it still has the hash that `@MANIFEST@` records. A file that you changed is reported and kept.

@@ -361,8 +361,48 @@ class RealTemplate(unittest.TestCase):
         self.assertEqual(found, [])
         self.assertEqual(new_repo.find_leftovers(root), [])
 
+    def test_every_variant_names_its_template_and_manifest(self):
+        for variant in new_repo.VARIANTS:
+            with self.subTest(variant=variant):
+                root = self.build(name="demo-x", variant=variant)
+                agents = (root / "AGENTS.md").read_text(encoding="utf-8")
+                contributing = (root / "CONTRIBUTING.md").read_text(encoding="utf-8")
+                self.assertIn(f"template `{new_repo.TEMPLATE_NAME}`", agents)
+                self.assertIn(f"`{sync_template.MANIFEST}`", agents)
+                self.assertIn(f"`{sync_template.MANIFEST}`", contributing)
+                for path in new_repo.text_files(root):
+                    text = path.read_text(encoding="utf-8")
+                    self.assertNotIn(".demo-x.json", text, path)
+                    self.assertNotIn("template `demo-x`", text, path)
+                for name in new_repo.DOCUMENTS:
+                    text = (root / name).read_text(encoding="utf-8")
+                    self.assertNotRegex(text, "@[A-Z]+@")
+                self.assertEqual(new_repo.find_leftovers(root), [])
+
+    def test_the_document_templates_use_the_placeholders(self):
+        for path in sorted((ROOT / "templates").glob("*.md")):
+            with self.subTest(path=path.name):
+                self.assertNotIn(new_repo.TEMPLATE_NAME, path.read_text(encoding="utf-8"))
+
 
 class Leftovers(unittest.TestCase):
+    ACCEPTED = f"template `{new_repo.TEMPLATE_NAME}`, `{sync_template.MANIFEST}`"
+
+    def found(self, name: str, text: str) -> list[str]:
+        with tempfile.TemporaryDirectory() as directory:
+            (Path(directory) / name).write_text(text + "\n", encoding="utf-8")
+            return new_repo.find_leftovers(Path(directory))
+
+    def test_the_two_mentions_pass_in_a_root_document_only(self):
+        for name in new_repo.DOCUMENTS:
+            with self.subTest(name=name):
+                self.assertEqual(self.found(name, self.ACCEPTED), [])
+        self.assertEqual(len(self.found("notes.md", self.ACCEPTED)), 1)
+
+    def test_another_mention_on_an_accepted_line_is_found(self):
+        line = f"{self.ACCEPTED} and {new_repo.TEMPLATE_NAME}"
+        self.assertEqual(self.found("AGENTS.md", line), [f"AGENTS.md:1: {line}"])
+
     def test_a_planted_template_name_is_found_with_file_and_line(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

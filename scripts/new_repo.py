@@ -81,6 +81,8 @@ NAME_PATTERN = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*")
 PLACEHOLDER_DOMAIN = "scaffold.example.com"
 # A directory or file of this name takes the name of the repository, for example cmd/__NAME__.
 NAME_PATH = "__NAME__"
+# The documents of a new repository, written from the templates directory.
+DOCUMENTS = ("README.md", "CONTRIBUTING.md", "AGENTS.md")
 HEAD_LINES = 5
 
 # The template values and what they become. {name}, {owner} and {domain} are the parameters,
@@ -284,12 +286,20 @@ def set_license_values(text: str, identifier: str | None) -> str:
 
 
 def find_leftovers(root: Path) -> list[str]:
-    """Returns file:line for every line that still has the template name or a marker."""
+    """Returns file:line for every line that still has the template name or a marker.
+
+    The documents of a new repository name the template and the manifest on purpose.
+    """
+    accepted = (f"template `{TEMPLATE_NAME}`", f"`{sync_template.MANIFEST}`")
     found = []
     for path in text_files(root):
         relative = path.relative_to(root).as_posix()
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
-            if not TEMPLATE_WORD.search(line):
+            searched = line
+            if relative in DOCUMENTS:
+                for mention in accepted:
+                    searched = searched.replace(mention, " ")
+            if not TEMPLATE_WORD.search(searched):
                 continue
             if relative == sync_template.MANIFEST and TEMPLATE_URL in line:
                 continue
@@ -361,12 +371,23 @@ def apply_overlay(root: Path, options: Options) -> dict[str, str]:
 def write_documents(root: Path, options: Options) -> None:
     """Writes README.md, CONTRIBUTING.md and AGENTS.md of the new repository."""
     templates = root / "templates"
-    for name in ("README.md", "CONTRIBUTING.md", "AGENTS.md"):
+    for name in DOCUMENTS:
         text = render_document((templates / name).read_text(encoding="utf-8"), options)
         notes = root / "variants" / options.variant / "fragments" / f"{name.lower()}"
         if notes.is_file():
             text = text.rstrip("\n") + "\n\n" + notes.read_text(encoding="utf-8")
         (root / name).write_text(tidy(text), encoding="utf-8")
+
+
+def name_template(root: Path) -> None:
+    """Fills in the template and its manifest. It runs after the values are replaced, because
+    that would turn both names into the name of the repository."""
+    for name in DOCUMENTS:
+        path = root / name
+        if path.is_file():
+            text = path.read_text(encoding="utf-8")
+            text = text.replace("@TEMPLATE@", TEMPLATE_NAME)
+            path.write_text(text.replace("@MANIFEST@", sync_template.MANIFEST), encoding="utf-8")
 
 
 def stacks_of(root: Path, variant: str) -> list[str]:
@@ -426,6 +447,7 @@ def build(root: Path, options: Options, tag: str, tool: Callable[[list[str], Pat
             text = text.replace("COMPOSE: docker compose", "COMPOSE: podman compose")
         if text != original:
             path.write_text(text, encoding="utf-8")
+    name_template(root)
     rename_paths(root, options.name)
     if identifier:
         shutil.copyfile(
