@@ -29,13 +29,8 @@ tasks:
       - check:spelling
       - check:wording
       # scaffold:template begin
-      - check:variant-collection
-      - check:variant-go-cli
-      - check:variant-go-library
-      - check:variant-go-service
-      - check:variant-website
+      - check:new-repo
       # scaffold:template end
-      # scaffold:check-deps
 
   check:actions-lint:
     desc: The workflows are valid for actionlint, and their run blocks for shellcheck
@@ -112,30 +107,10 @@ tasks:
       - python scripts/check_wording.py
 
   # scaffold:template begin
-  check:variant-collection:
-    desc: Creates the variant collection in a temporary directory and runs its task check
+  check:new-repo:
+    desc: Turns a copy of this repository into a public and into a private repository and runs their task check
     cmds:
-      - python scripts/test_variant.py collection
-
-  check:variant-go-cli:
-    desc: Creates the variant go-cli with a formula in a temporary directory and runs its task check
-    cmds:
-      - python scripts/test_variant.py go-cli
-
-  check:variant-go-library:
-    desc: Creates the variant go-library in a temporary directory and runs its task check
-    cmds:
-      - python scripts/test_variant.py go-library
-
-  check:variant-go-service:
-    desc: Creates the variant go-service in a temporary directory and runs its task check. Needs Docker for the chart and image checks
-    cmds:
-      - python scripts/test_variant.py go-service
-
-  check:variant-website:
-    desc: Creates the variant website in a temporary directory and runs its task check. Needs a container engine for the image check
-    cmds:
-      - python scripts/test_variant.py website
+      - python scripts/prove_template.py
   # scaffold:template end
 
   fmt:
@@ -160,5 +135,3 @@ tasks:
     desc: Render the managed region of the .gitignore again
     cmds:
       - gitignore-sync sync
-
-  # scaffold:tasks

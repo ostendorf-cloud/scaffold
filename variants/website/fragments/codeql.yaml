@@ -1,4 +1,0 @@
-# SPDX-License-Identifier: Apache-2.0
-
-          - language: javascript-typescript
-            build-mode: none

@@ -1,5 +1,0 @@
-# SPDX-License-Identifier: Apache-2.0
-# Pull requests are squash merged: one commit on the default branch is one entry.
-changelog-source: squash
-# The release stays a draft until release.yaml attached the archives and publishes it.
-github-release-draft-until-assets-attach: true
