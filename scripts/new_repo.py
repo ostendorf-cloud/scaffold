@@ -14,7 +14,8 @@ Steps: the documents of a new repository are written, and for a private reposito
 .github/actionlint.yaml. The template values are replaced from one table. The license and the
 visibility are applied. What belongs to the template is deleted and every file is scanned for
 what is left of the template. Exits 0 when the repository is ready, 1 when something of the
-template is left, 2 for wrong usage or a target that is not empty.
+template is left, 2 for wrong usage or a target that is not empty. A name or an owner that contains
+the name of the template is wrong usage.
 """
 
 from __future__ import annotations
@@ -321,6 +322,13 @@ def parse(argv: Sequence[str]) -> tuple[Options, Path | None]:
     args = parser.parse_args(argv)
     if not NAME_PATTERN.fullmatch(args.name):
         raise argparse.ArgumentError(None, f"the name {args.name!r} is not a repository name")
+    for parameter, value in (("name", args.name), ("owner", args.owner)):
+        if TEMPLATE_NAME in value.lower():
+            raise argparse.ArgumentError(
+                None,
+                f"the {parameter} {value!r} contains {TEMPLATE_NAME!r}, the name of the template, "
+                "which the script replaces",
+            )
     options = Options(args.name, args.owner, args.license, args.visibility)
     return options, Path(args.target) if args.target else None
 

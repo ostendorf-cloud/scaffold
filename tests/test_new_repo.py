@@ -66,6 +66,14 @@ def make_template(root: Path) -> None:
         path.write_text(text, encoding="utf-8")
 
 
+def snapshot(root: Path) -> dict[str, bytes | None]:
+    """Every path below root, with the content of each file."""
+    return {
+        path.relative_to(root).as_posix(): path.read_bytes() if path.is_file() else None
+        for path in root.rglob("*")
+    }
+
+
 class Blocks(unittest.TestCase):
     def test_a_block_is_removed_with_its_lines(self):
         text = "a\n# scaffold:license begin\nb\n# scaffold:license end\nc\n"
@@ -339,6 +347,30 @@ class Main(unittest.TestCase):
         for option in ("--variant", "--homebrew", "--domain"):
             with self.subTest(option=option):
                 self.assertEqual(self.refused("--name", "demo", option, "x"), 2)
+
+    def test_a_value_with_the_template_name_is_refused_before_a_file_is_touched(self):
+        names = ("scaffold", "scaffold-x", "my-scaffold", "scaffolding")
+        owners = ("scaffold-org", "Scaffold-Org")
+        cases = [(name, ["--name", name]) for name in names]
+        cases += [(owner, ["--name", "demo", "--owner", owner]) for owner in owners]
+        for value, arguments in cases:
+            for with_target in (True, False):
+                with (
+                    self.subTest(value=value, target=with_target),
+                    tempfile.TemporaryDirectory() as directory,
+                ):
+                    # A temporary root: without --target, a value that passes builds in place.
+                    root = Path(directory) / "template"
+                    make_template(root)
+                    before = snapshot(Path(directory))
+                    target = ["--target", str(Path(directory) / "out")] if with_target else []
+                    stderr = io.StringIO()
+                    with contextlib.redirect_stderr(stderr):
+                        code = new_repo.main([*arguments, *target], root)
+                    self.assertEqual(code, 2)
+                    self.assertIn(repr(value), stderr.getvalue())
+                    self.assertIn("the name of the template", stderr.getvalue())
+                    self.assertEqual(snapshot(Path(directory)), before)
 
     def test_a_target_that_is_not_empty_is_refused(self):
         with tempfile.TemporaryDirectory() as directory:
