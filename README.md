@@ -21,23 +21,18 @@
 
 ## ✨ What it is
 
-scaffold is one repository with a working base at its root and one overlay per kind of repository in `variants/`. A repository made from it passes `task check` on its first commit. It has the checks, the commit hook, the workflows, the release setup and the link to the skills plugin that every repository of ostendorf-cloud shares.
-
-| Variant      | For                                                                           |
-| ------------ | ----------------------------------------------------------------------------- |
-| `collection` | A repository of files and scripts, such as skills or documentation            |
-| `go-cli`     | A Go command line tool with release archives and an optional Homebrew formula |
-| `go-library` | A Go module that other programs import                                        |
-| `go-service` | A Go API with a Nuxt app, a landing page, docs, a chart and images            |
-| `website`    | One static Nuxt site with the legal pages of the organization                 |
+scaffold is a GitHub template with one generic base, without a language or framework. A repository made from it passes `task check` on its first commit. It has the checks, the commit hook, the workflows, the release setup and the link to the skills plugin that every repository of ostendorf-cloud shares.
 
 ## 🚀 Quick start
 
-1. Press "Use this template" on GitHub, or copy this repository, and clone the new repository. Run `task setup`.
-2. Run `python scripts/new_repo.py --name my-repo --variant collection`.
+1. Press "Use this template" on GitHub, clone the new repository and run `task setup`.
+2. Run `python scripts/new_repo.py --name my-repo`. The options are `--owner` (default `ostendorf-cloud`), `--license apache-2.0|elastic-2.0|none` (default `apache-2.0`) and `--visibility public|private` (default `public`).
 3. Commit, then run `task check`.
+4. Fill in `CONCEPT.md`.
+5. Make the changes in `infrastructure` that the script prints.
+6. Add what your kind of repository needs, by the skills.
 
-The copy starts with the `README.md` and the `CONCEPT.md` of the template. Step 2 replaces both, and you then fill in the new `CONCEPT.md`. If you do not run the script, replace `CONCEPT.md` with `templates/CONCEPT.md`, write the name of your repository for `@NAME@` and fill in each section.
+Step 2 is required. The copy starts with the documents, the name and the unit tests of the template, and the script replaces or removes them.
 
 ## 🔒 Security
 

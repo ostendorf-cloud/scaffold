@@ -26,7 +26,7 @@ task check
 | `gitignore`                                              | The managed region of the `.gitignore` is out of date                     |
 | `scripts-lint`, `scripts-test`                           | Ruff or a unit test of the Python code fails                              |
 | `renovate-config`                                        | `renovate.json` is not valid JSON or has a pattern that does not compile  |
-| `variant-collection`, `variant-go-cli`, `variant-go-library`, `variant-go-service`, `variant-website` | A repository made from that variant does not pass its own `task check` |
+| `new-repo` | A repository made from the template does not pass its own `task check` |
 
 ## Commits and pull requests
 
@@ -35,23 +35,14 @@ The rules are the skills `commit` and `pull-request`: Conventional Commit, signe
 ## Create a repository
 
 1. Press "Use this template" on GitHub and clone the new repository, or copy this repository. Run `task setup` first: the scripts need the Python that `mise.toml` pins.
-2. Run `python scripts/new_repo.py --name my-repo --variant collection`. The options are `--owner`, `--domain`, `--license apache-2.0|elastic-2.0|none`, `--visibility public|private`, `--homebrew yes|no` and `--target <dir>`. With `--target` the script copies the template there and leaves this checkout alone.
-
-   `--homebrew yes` (default `no`) adds the job that writes the Homebrew formula. The script exits with 2 when it comes with a variant other than `go-cli`, with `--visibility private` or with `--license none`. `go-cli` also refuses `--visibility private` on its own, because the keyless signature of a release writes the repository name to a public log. `go-library` refuses a name that gives a Go keyword or `main` as the package name, such as `type-go`.
+2. Run `python scripts/new_repo.py --name my-repo`. The options are `--owner`, `--license apache-2.0|elastic-2.0|none`, `--visibility public|private` and `--target <dir>`. With `--target` the script copies the template there and leaves this checkout alone.
 3. Commit, then run `task setup` again to set the hook path of the new repository, and `task check`. The check of the commit rules needs a commit.
 4. Make the changes in `infrastructure` that the script prints: the required status checks of the new repository, the runner group entry of a private repository, and removing `empty` from a repository that starts without a commit.
 5. Fill in `CONCEPT.md`, as the script prints: replace the text under each heading with the concept of the new repository and delete the instruction below the title.
+6. Add what this kind of repository needs, by the skills (for example `go`, `nuxt`, `container-images`, `helm-chart`), and the matching stacks with `gitignore-sync add`.
 
 The script exits with 1 and names `file:line` when a file still holds the name of the template or a marker.
 
 ## Change the base
 
 A change of the template reaches the repositories that you create after it. No script copies it into an existing repository. To bring a change there, file a windkraft task over those repositories.
-
-## Add a variant
-
-1. Add `variants/<name>/files/` with the files that the variant adds, `variants/<name>/stacks` with the `gitignore-sync` stacks, and `variants/<name>/README.md` with one line about its use.
-2. Add fragments in `variants/<name>/fragments/`: `tools.toml`, `tasks.yaml`, `check-deps.yaml`, `jobs.yaml`, `codeql.yaml`, and `agents.md`, `readme.md` or `contributing.md` to append to a document. Each is inserted at the marker comment with the same name. A document names the template with `@TEMPLATE@`. A job in `jobs.yaml` has the same `needs` and `if` as the existing ones. `codeql.yaml` holds one matrix entry with `language` and `build-mode` for each language the variant adds, `autobuild` for a compiled language and `none` for the others. Lines between the comments `scaffold:homebrew begin` and `scaffold:homebrew end` stay only with `--homebrew yes`, in a file and in a fragment. The value `scaffoldpkg` becomes the Go package name: the repository name without `-go` and without hyphens.
-3. Add `.github/affected-checks.<name>.json` to the overlay so the new jobs know which files affect them. `scripts-test` fails when a job of the fragments has no key in that file.
-4. Add the name to `VARIANTS` in `scripts/new_repo.py`, a task `check:variant-<name>` in `Taskfile.yaml`, a job `variant-<name>` in `.github/workflows/check.yaml` and an entry in `.github/affected-checks.template.json`.
-5. Run `task check:variant-<name>`.

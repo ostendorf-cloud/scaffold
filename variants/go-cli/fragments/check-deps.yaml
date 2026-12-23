@@ -1,8 +1,0 @@
-# SPDX-License-Identifier: Apache-2.0
-
-      - check:go-lint
-      - check:go-mod
-      - check:go-test
-      - check:go-vuln
-      - check:goreleaser
-      - check:release-build
