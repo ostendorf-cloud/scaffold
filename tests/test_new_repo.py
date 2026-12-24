@@ -43,6 +43,7 @@ def make_template(root: Path) -> None:
         "Taskfile.yaml": TASKFILE,
         "mise.toml": '# SPDX-License-Identifier: Apache-2.0\n[tools]\ntask = "1"\n',
         "LICENSE": "Apache License\n",
+        "CHANGELOG.md": "# Changelog\n",
         "CONCEPT.md": "# Concept of the template\n",
         "scripts/check_license_headers.py": "# SPDX-License-Identifier: Apache-2.0\n",
         "scripts/new_repo.py": "# SPDX-License-Identifier: Apache-2.0\nx = 'scaffold'\n",
@@ -132,7 +133,12 @@ class Build(unittest.TestCase):
 
     def test_the_template_is_deleted(self):
         root = self.build()
-        for name in ("templates", "scripts/new_repo.py", "tests/test_new_repo.py"):
+        for name in (
+            "CHANGELOG.md",
+            "templates",
+            "scripts/new_repo.py",
+            "tests/test_new_repo.py",
+        ):
             self.assertFalse((root / name).exists(), name)
         self.assertIn("Agents of demo", (root / "AGENTS.md").read_text())
 
