@@ -4,7 +4,7 @@ This file describes the template itself. A new repository gets its own `CONCEPT.
 
 ## Purpose
 
-Every repository of ostendorf-cloud needs the same base: checks, a commit hook, workflows, the release setup and the link to the skills plugin. Set up by hand, a new repository misses parts of it or gets an old copy. scaffold is the template that a new repository starts from. The new repository passes `task check` on its first commit.
+Every repository of ostendorf-cloud needs the same base: checks, a commit hook, workflows, the release setup and the link to the two skills plugins. Set up by hand, a new repository misses parts of it or gets an old copy. scaffold is the template that a new repository starts from. The new repository passes `task check` on its first commit.
 
 ## Users
 
@@ -23,7 +23,7 @@ Every repository of ostendorf-cloud needs the same base: checks, a commit hook, 
 - It does not keep existing repositories equal. A later change of the base reaches them through a windkraft task over several repositories.
 - It does not turn an existing repository into one from the template. `new_repo.py` writes whole files and starts from a fresh copy or an empty directory.
 - It does not create a repository on GitHub or change its settings. `new_repo.py` writes files and prints the steps that are left, because settings are not files of the repository.
-- It does not hold the conventions. They live in the skills plugin, so there is one copy for all repositories.
+- It does not hold the conventions. They live in the two skills plugins, so there is one copy for all repositories.
 - It has no product code. What a product does belongs in its own repository.
 - It has no variants, because GitHub copies a template as it is. What a Go service or a website needs is in the skills.
 

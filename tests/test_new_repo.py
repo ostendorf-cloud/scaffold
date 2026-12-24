@@ -3,6 +3,7 @@
 
 import contextlib
 import io
+import json
 import shutil
 import sys
 import tempfile
@@ -245,6 +246,31 @@ class RealTemplate(unittest.TestCase):
         self.assertFalse((root / "scripts/sync_template.py").exists())
         for path in new_repo.text_files(root):
             self.assertNotIn("sync_template", path.read_text(encoding="utf-8"), path)
+
+    def test_a_new_repository_enables_both_plugins(self):
+        marketplaces = {
+            name: {"source": {"source": "github", "repo": repo}, "autoUpdate": True}
+            for name, repo in (
+                ("ostendorf-cloud-skills", "ostendorf-cloud/skills"),
+                ("skills-ostendorf-cloud", "ostendorf-cloud/skills-ostendorf-cloud"),
+            )
+        }
+        expected = {
+            "extraKnownMarketplaces": marketplaces,
+            "enabledPlugins": {f"{name}@{name}": True for name in marketplaces},
+        }
+        for changes in ({}, {"owner": "acme"}):
+            with self.subTest(**changes):
+                root = self.build(**changes)
+                text = (root / ".claude/settings.json").read_text(encoding="utf-8")
+                self.assertEqual(json.loads(text), expected)
+
+    def test_every_agents_md_names_both_plugins(self):
+        for name, root in (("template", ROOT), ("new repository", self.build())):
+            with self.subTest(name):
+                text = (root / "AGENTS.md").read_text(encoding="utf-8")
+                self.assertIn("`ostendorf-cloud-skills`", text)
+                self.assertIn("`skills-ostendorf-cloud`", text)
 
     SECTIONS = ["Purpose", "Users", "What it does", "What it does not do", "Basics"]
     TEMPLATE_NOTE = "This file describes the template itself."
