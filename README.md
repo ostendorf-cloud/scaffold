@@ -21,7 +21,7 @@
 
 ## ✨ What it is
 
-scaffold is a GitHub template with one generic base, without a language or framework. A repository made from it passes `task check` on its first commit. It has the checks, the commit hook, the workflows, the release setup and the link to the skills plugin that every repository of ostendorf-cloud shares.
+scaffold is a GitHub template with one generic base, without a language or framework. A repository made from it passes `task check` on its first commit. It has the checks, the commit hook, the workflows, the release setup and the link to the two skills plugins that every repository of ostendorf-cloud shares.
 
 ## 🚀 Quick start
 

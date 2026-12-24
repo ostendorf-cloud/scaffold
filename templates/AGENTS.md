@@ -15,6 +15,7 @@ Fill in one sentence about the repository. `CONCEPT.md` says what it does and wh
 
 ## Rules
 
+- `.claude/settings.json` enables two plugins: `ostendorf-cloud-skills` holds the general rules, `skills-ostendorf-cloud` the rules that need the owner's own tools and files.
 - The repository was made from the template `@TEMPLATE@`.
 - Every script is Python, standard library only, with a test in `tests/`.
 - CI runs one job per check on `@RUNNER@`. A new check is a task, a job and an entry in `.github/affected-checks.json`.

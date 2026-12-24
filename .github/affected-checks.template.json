@@ -2,7 +2,9 @@
   "scripts-test": [
     ".github/workflows/*.yaml",
     "CONCEPT.md",
-    "templates/*.md"
+    "templates/*.md",
+    ".claude/settings.json",
+    "AGENTS.md"
   ],
   "new-repo": [
     "**",
