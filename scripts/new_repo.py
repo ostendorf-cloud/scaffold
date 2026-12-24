@@ -55,6 +55,7 @@ VALUES: tuple[tuple[str, str], ...] = (
 # Deleted from the repository, relative to its root. The templates directory holds the inputs,
 # the rest is only for the template itself.
 TEMPLATE_ONLY = (
+    "CHANGELOG.md",
     "templates",
     "tests/test_new_repo.py",
     "tests/test_prove_template.py",
