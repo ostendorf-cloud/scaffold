@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # One job per check, named like the check. Each job runs exactly one task, the same one a person
-# runs locally. The first job lists the checks that the changed files can affect, and a check job
-# is skipped when it is not in the list. The release pull request, from the branch release-me/main
-# of this repository, runs every check. A push to the default branch runs every check, and so does
-# every run in which the first job does not succeed.
+# runs locally. The commit-signatures job runs independently on every workflow run.
+# The affected job lists the other checks that the changed paths can affect. The workflow
+# skips path-selected jobs missing from that list. Every check runs on a push to the default
+# branch, on a release pull request from release-me/main in this repository, or if affected fails.
 #
 # Variables and secrets: none. The jobs use only the token of the run.
 name: check
