@@ -39,6 +39,13 @@ class Glob(unittest.TestCase):
         self.assertFalse(affected_checks.matches("docs/a.md", ["**", "!docs/**"]))
         self.assertTrue(affected_checks.matches("src/a.go", ["**", "!docs/**"]))
 
+    def test_newlines_in_paths(self) -> None:
+        self.assertTrue(affected_checks.matches("a\nb.py", ["**"]))
+        self.assertTrue(affected_checks.matches("a\nb/c.py", ["**/*.py"]))
+        self.assertTrue(affected_checks.matches("docs/a\nb.md", ["docs/*.md"]))
+        self.assertFalse(affected_checks.matches("docs/a\nb/c.md", ["docs/*.md"]))
+        self.assertFalse(affected_checks.matches("docs/a\nb.md", ["**", "!docs/**"]))
+
     def test_a_dot_is_not_a_wildcard(self):
         self.assertFalse(affected_checks.matches("aXpy", ["a.py"]))
 
@@ -106,8 +113,20 @@ class Main(unittest.TestCase):
             self.assertEqual(json.loads(out.getvalue()), ["a", "b"])
             self.assertEqual(output.read_text(encoding="utf-8"), 'checks=["a", "b"]\n')
 
-    def test_a_pull_request_reads_the_changed_files_from_git(self):
-        with tempfile.TemporaryDirectory() as directory:
+    def test_git_paths_preserve_bytes(self) -> None:
+        paths = [b"a\r\nb.py", b"docs/\xff.md"]
+        result = subprocess.CompletedProcess(["git"], 0, stdout=b"\0".join(paths) + b"\0")
+        with unittest.mock.patch.object(subprocess, "run", return_value=result) as run:
+            changed = affected_checks.changed_files(ROOT, "base", "head")
+        self.assertFalse(run.call_args.kwargs.get("text"))
+        self.assertEqual(changed, [os.fsdecode(path) for path in paths])
+
+    def test_a_pull_request_with_one_newline_path(self) -> None:
+        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        with (
+            unittest.mock.patch.dict(os.environ, env, clear=True),
+            tempfile.TemporaryDirectory() as directory,
+        ):
             root = Path(directory)
             self.write_map(root, "affected-checks.json", {"py": ["**/*.py"], "md": ["**/*.md"]})
             git = ["git", "-c", "user.name=a", "-c", "user.email=a@example.com"]
@@ -117,7 +136,8 @@ class Main(unittest.TestCase):
                 ["-c", "commit.gpgsign=false", "commit", "-m", "base"],
             ):
                 subprocess.run([*git, *command], cwd=root, check=True, capture_output=True)
-            (root / "a.py").write_text("x = 1\n", encoding="utf-8")
+            (root / "a\nb").mkdir()
+            (root / "a\nb" / "a.py").write_text("x = 1\n", encoding="utf-8")
             for command in (
                 ["add", "-A"],
                 ["-c", "commit.gpgsign=false", "commit", "-m", "change"],
