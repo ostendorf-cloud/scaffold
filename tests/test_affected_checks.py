@@ -68,12 +68,14 @@ class Affected(unittest.TestCase):
 
 
 class CheckJobs(unittest.TestCase):
-    def test_every_job_has_a_key_in_the_map(self):
+    def test_every_path_selected_job_has_a_key_in_the_map(self) -> None:
         workflow = ROOT / ".github" / "workflows" / "check.yaml"
         jobs = workflow.read_text(encoding="utf-8").partition("\njobs:\n")[2]
         ids = set(re.findall(r"^  ([A-Za-z0-9_-]+):[ \t]*$", jobs, re.MULTILINE))
         self.assertIn("affected", ids)
-        self.assertEqual(ids - {"affected"} - set(affected_checks.load_map(ROOT)), set())
+        self.assertEqual(
+            ids - {"affected", "commit-signatures"} - set(affected_checks.load_map(ROOT)), set()
+        )
 
 
 class Main(unittest.TestCase):
