@@ -47,10 +47,18 @@ def concurrency(path: Path) -> list[str]:
 
 
 class CheckJobsTest(unittest.TestCase):
-    def test_every_check_job_runs_when_affected_fails(self) -> None:
+    def test_commit_signatures_runs_independently(self) -> None:
+        found = jobs(CHECK.read_text(encoding="utf-8"))
+        self.assertIn("commit-signatures", found)
+        job = found["commit-signatures"]
+        self.assertNotRegex(job, r"(?m)^    (?:needs|if):")
+        self.assertIn("      - run: task check:commit-signatures", job.splitlines())
+        self.assertNotIn("commit-signatures", affected_checks.load_map(ROOT))
+
+    def test_every_path_selected_job_runs_when_affected_fails(self) -> None:
         found = jobs(CHECK.read_text(encoding="utf-8"))
         self.assertIn("affected", found)
-        del found["affected"]
+        del found["affected"], found["commit-signatures"]
         self.assertTrue(found)
         for name, job in found.items():
             with self.subTest(job=name):
@@ -60,8 +68,8 @@ class CheckJobsTest(unittest.TestCase):
                 allowed = [CONDITION.format(event=event, name=name) for event in EVENTS]
                 self.assertIn(conditions[0], allowed)
 
-    def test_every_check_job_has_a_key_in_the_maps(self) -> None:
-        found = set(jobs(CHECK.read_text(encoding="utf-8"))) - {"affected"}
+    def test_every_path_selected_job_has_a_key_in_the_maps(self) -> None:
+        found = set(jobs(CHECK.read_text(encoding="utf-8"))) - {"affected", "commit-signatures"}
         self.assertTrue(found)
         self.assertEqual(found - set(affected_checks.load_map(ROOT)), set())
 

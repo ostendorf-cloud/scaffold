@@ -59,7 +59,7 @@ def glob_regex(pattern: str) -> re.Pattern[str]:
         else:
             out.append(re.escape(pattern[index]))
             index += 1
-    return re.compile("".join(out) + r"\Z")
+    return re.compile("".join(out) + r"\Z", re.DOTALL)
 
 
 def matches(path: str, patterns: Sequence[str]) -> bool:
@@ -106,11 +106,10 @@ def changed_files(root: Path, base: str, head: str) -> list[str] | None:
         ["git", "diff", "--name-only", "--no-renames", "-z", f"{base}...{head}"],
         cwd=root,
         capture_output=True,
-        text=True,
     )
     if result.returncode != 0:
         return None
-    return [path for path in result.stdout.split("\0") if path]
+    return [os.fsdecode(path) for path in result.stdout.split(b"\0") if path]
 
 
 def is_release_pull_request(

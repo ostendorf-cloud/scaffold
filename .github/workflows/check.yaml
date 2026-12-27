@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # One job per check, named like the check. Each job runs exactly one task, the same one a person
-# runs locally. The first job lists the checks that the changed files can affect, and a check job
-# is skipped when it is not in the list. The release pull request, from the branch release-me/main
-# of this repository, runs every check. A push to the default branch runs every check, and so does
-# every run in which the first job does not succeed.
+# runs locally. The commit-signatures job runs independently on every workflow run.
+# The affected job selects mapped checks by changed path. It selects all mapped checks
+# on pushes to main and on release pull requests from release-me/main in this repository.
+# If affected fails, jobs ignore the path filter. Event conditions still apply.
+# For example, commit-signoff and commit-subjects run only on pull requests.
 #
 # Variables and secrets: none. The jobs use only the token of the run.
 name: check
@@ -78,8 +79,6 @@ jobs:
   # GitHub reports every commit of the pull request as verified. The job asks the API, so it needs no
   # history. On a push to the default branch the script passes without a request.
   commit-signatures:
-    needs: affected
-    if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'commit-signatures')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
