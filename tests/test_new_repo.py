@@ -152,6 +152,11 @@ class Build(unittest.TestCase):
                 steps = new_repo.follow_ups(options(visibility=visibility))
                 self.assertTrue(any(step.startswith("CONCEPT.md:") for step in steps))
 
+    def test_the_next_steps_of_a_private_repository_name_the_runner_groups(self):
+        steps = "\n".join(new_repo.follow_ups(options(visibility="private")))
+        self.assertIn("github/terraform.tfvars", steps)
+        self.assertIn("each group in organizations.ostendorf-cloud.runner_groups", steps)
+
     def test_license_none_deletes_the_license_and_its_checks(self):
         root = self.build(license="none")
         self.assertFalse((root / "LICENSE").exists())
@@ -170,7 +175,7 @@ class Build(unittest.TestCase):
     def test_a_private_repository_has_the_own_runner_and_no_public_workflows(self):
         root = self.build(visibility="private")
         self.assertIn(
-            "runs-on: ostendorf-cloud-k3s", (root / ".github/workflows/check.yaml").read_text()
+            "runs-on: ostendorf-cloud\n", (root / ".github/workflows/check.yaml").read_text()
         )
         self.assertFalse((root / ".github/workflows/codeql.yaml").exists())
         self.assertFalse((root / ".github/workflows/scorecard.yaml").exists())

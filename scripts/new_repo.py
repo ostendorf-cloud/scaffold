@@ -36,7 +36,7 @@ import wordmark  # noqa: E402
 TEMPLATE_NAME = "scaffold"
 LICENSES = {"apache-2.0": "Apache-2.0", "elastic-2.0": "Elastic-2.0"}
 PUBLIC_RUNNER = "ubuntu-latest"
-PRIVATE_RUNNER = "ostendorf-cloud-k3s"
+PRIVATE_RUNNER = "ostendorf-cloud"
 DEFAULT_OWNER = "ostendorf-cloud"
 # actionlint rejects a label of an own runner that this file does not name.
 ACTIONLINT_CONFIG = ".github/actionlint.yaml"
@@ -301,7 +301,8 @@ def follow_ups(options: Options) -> list[str]:
     ]
     if options.visibility == "private":
         steps.append(
-            f"infrastructure: add {options.name} to runner_group_repositories, add its "
+            f"infrastructure: add {options.name} to repositories of each group in "
+            "organizations.ostendorf-cloud.runner_groups in github/terraform.tfvars, add its "
             "required_status_checks (the job names of .github/workflows/check.yaml) and remove "
             "empty"
         )
