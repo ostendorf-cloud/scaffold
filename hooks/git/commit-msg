@@ -4,4 +4,4 @@
 import os
 import sys
 
-os.execvp("mise", ["mise", "exec", "--", "oc-checks", "commit-msg", sys.argv[1]])
+os.execvp("mise", ["mise", "exec", "--", "oc-checks", "commit-msg", *sys.argv[1:]])

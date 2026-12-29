@@ -12,6 +12,20 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class SharedChecks(unittest.TestCase):
+    def test_hook_rejects_wrong_argument_count(self) -> None:
+        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        for paths in ((), ("README.md", "Taskfile.yaml")):
+            with self.subTest(paths=paths):
+                result = subprocess.run(
+                    ["hooks/git/commit-msg", *paths],
+                    cwd=ROOT,
+                    env=env,
+                    capture_output=True,
+                    text=True,
+                )
+                self.assertNotIn("Traceback", result.stderr)
+                self.assertEqual(result.returncode, 2, result.stderr)
+
     def test_linked_worktree_hook_and_ranges(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             main = Path(directory)
