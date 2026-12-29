@@ -20,7 +20,16 @@ import prove_template  # noqa: E402
 class Environment(unittest.TestCase):
     def test_the_variables_of_a_workflow_run_are_removed(self):
         cleaned = prove_template.clean_environment(
-            {"GITHUB_TOKEN": "x", "RUNNER_OS": "Linux", "PATH": "/bin", "HOME": "/h"}
+            {
+                "GIT_DIR": "outer",
+                "CI": "true",
+                "HEAD": "other",
+                "BASE": "main",
+                "GITHUB_TOKEN": "x",
+                "RUNNER_OS": "Linux",
+                "PATH": "/bin",
+                "HOME": "/h",
+            }
         )
         self.assertEqual(cleaned, {"PATH": "/bin", "HOME": "/h"})
 
@@ -53,19 +62,29 @@ class Commands(unittest.TestCase):
         self.assertEqual(steps[1][:2], ["git", "init"])
         self.assertIn("--signoff", steps[3])
         self.assertIn(prove_template.COMMIT_SUBJECT, steps[3])
-        self.assertEqual(steps[4], ["mise", "exec", "--", "task", "setup"])
-        self.assertEqual(steps[5], ["mise", "exec", "--", "task", "check"])
+        self.assertEqual(steps[4], ["task", "setup"])
+        self.assertIn("--list-all", steps[5])
+        self.assertEqual(steps[6], ["mise", "exec", "--", "task", "check"])
 
 
 class Main(unittest.TestCase):
-    def run_main(self, codes):
+    def run_main(self, codes, *, omit_fixer=False):
         """Runs main on an empty template. codes are the exit codes of the commands in order."""
         calls = []
         remaining = iter(codes)
 
-        def run(command, cwd, env):
+        def run(command, cwd, env, **kwargs):
+            if command[-1] == "check":
+                self.assertEqual(env["MISE_OFFLINE"], "1")
             calls.append((command, cwd))
-            return subprocess.CompletedProcess(command, next(remaining, 0))
+            tasks = (
+                "check:license-headers\ncheck:license-spdx\nfix:license-headers"
+                if cwd.name == "demo-public"
+                else ""
+            )
+            if omit_fixer:
+                tasks = tasks.replace("fix:license-headers", "")
+            return subprocess.CompletedProcess(command, next(remaining, 0), stdout=tasks)
 
         with (
             tempfile.TemporaryDirectory() as directory,
@@ -78,9 +97,16 @@ class Main(unittest.TestCase):
     def test_both_cases_run_in_their_own_copy(self):
         code, calls = self.run_main([])
         self.assertEqual(code, 0)
-        self.assertEqual([cwd.name for _, cwd in calls[::6]], list(prove_template.CASES))
-        for command, cwd in calls[::6]:
+        self.assertEqual([cwd.name for _, cwd in calls[::7]], list(prove_template.CASES))
+        for command, cwd in calls[::7]:
             self.assertEqual(Path(command[1]), cwd / "scripts" / "new_repo.py")
+
+    def test_missing_fixer_stops_the_proof(self) -> None:
+        with contextlib.redirect_stderr(io.StringIO()) as errors:
+            code, calls = self.run_main([], omit_fixer=True)
+        self.assertEqual(code, 1)
+        self.assertIn("fix:license-headers", errors.getvalue())
+        self.assertIn("--list-all", calls[-1][0])
 
     def test_a_failing_command_stops_and_gives_its_exit_code(self):
         code, calls = self.run_main([0, 0, 0, 0, 0, 3])

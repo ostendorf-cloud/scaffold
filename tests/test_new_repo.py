@@ -45,7 +45,6 @@ def make_template(root: Path) -> None:
         "LICENSE": "Apache License\n",
         "CHANGELOG.md": "# Changelog\n",
         "CONCEPT.md": "# Concept of the template\n",
-        "scripts/check_license_headers.py": "# SPDX-License-Identifier: Apache-2.0\n",
         "scripts/new_repo.py": "# SPDX-License-Identifier: Apache-2.0\nx = 'scaffold'\n",
         "scripts/wordmark.py": (ROOT / "scripts" / "wordmark.py").read_text(encoding="utf-8"),
         "go.mod": "module github.com/ostendorf-cloud/scaffold\n",
@@ -160,7 +159,6 @@ class Build(unittest.TestCase):
     def test_license_none_deletes_the_license_and_its_checks(self):
         root = self.build(license="none")
         self.assertFalse((root / "LICENSE").exists())
-        self.assertFalse((root / "scripts/check_license_headers.py").exists())
         self.assertNotIn("license", (root / "Taskfile.yaml").read_text())
         self.assertNotIn("SPDX", (root / "mise.toml").read_text())
         self.assertNotIn("License", (root / "README.md").read_text())
@@ -192,6 +190,29 @@ class RealTemplate(unittest.TestCase):
         shutil.copytree(ROOT, root, ignore=new_repo.COPY_IGNORE, dirs_exist_ok=True)
         new_repo.build(root, options(**changes))
         return root
+
+    def test_license_variants_keep_the_locked_checks(self) -> None:
+        for license_, identifier in new_repo.LICENSES.items() | {("none", None)}:
+            with self.subTest(license=license_):
+                root = self.build(license=license_)
+                for path in ("mise.toml", "mise.lock", "checks.toml"):
+                    self.assertEqual((root / path).read_bytes(), (ROOT / path).read_bytes())
+                hook = (root / "hooks/git/commit-msg").read_text()
+                self.assertIn("oc-checks", hook)
+                self.assertEqual("SPDX-License-Identifier" in hook, bool(identifier))
+                if identifier:
+                    self.assertIn(f"SPDX-License-Identifier: {identifier}", hook)
+                tasks = (root / "Taskfile.yaml").read_text()
+                workflow = (root / ".github/workflows/check.yaml").read_text()
+                mapping = json.loads((root / ".github/affected-checks.json").read_text())
+                docs = (root / "CONTRIBUTING.md").read_text()
+                for check in ("license-headers", "license-spdx"):
+                    self.assertEqual(check in mapping, bool(identifier))
+                    self.assertEqual(f"check:{check}" in tasks, bool(identifier))
+                    self.assertEqual(f"task check:{check}" in workflow, bool(identifier))
+                for text in (docs, tasks):
+                    self.assertEqual("fix:license-headers" in text, bool(identifier))
+                self.assertEqual(new_repo.find_leftovers(root), [])
 
     def test_every_agents_md_starts_with_the_fixed_lines_and_fits_the_limit(self):
         fixed = [

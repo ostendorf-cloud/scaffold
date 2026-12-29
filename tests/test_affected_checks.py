@@ -51,6 +51,18 @@ class Glob(unittest.TestCase):
 
 
 class Affected(unittest.TestCase):
+    def test_shared_check_inputs(self) -> None:
+        mapping = affected_checks.load_map(ROOT)
+        for path in ("checks.toml", "mise.lock"):
+            self.assertEqual(
+                affected_checks.affected(mapping, [path]), affected_checks.affected(mapping, None)
+            )
+        for path in ("src/main.go", "config.toml", "hooks/git/commit-msg"):
+            self.assertIn("spelling", affected_checks.affected(mapping, [path]))
+        self.assertIn("scripts-test", affected_checks.affected(mapping, ["hooks/git/commit-msg"]))
+        for path in ("a.md", "doc.mdx", "lang/a.yml", "locales/b.yaml", "i18n/c.json"):
+            self.assertIn("wording", affected_checks.affected(mapping, [path]))
+
     def test_no_changed_list_means_every_check(self):
         self.assertEqual(affected_checks.affected(CHECKS, None), ["docs", "lint", "site"])
 

@@ -55,6 +55,20 @@ class CheckJobsTest(unittest.TestCase):
         self.assertIn("      - run: task check:commit-signatures", job.splitlines())
         self.assertNotIn("commit-signatures", affected_checks.load_map(ROOT))
 
+        for line in ("contents: read", "pull-requests: read", "GITHUB_TOKEN: ${{ github.token }}"):
+            self.assertIn(line, job)
+
+    def test_locked_install_and_commit_ranges(self) -> None:
+        found = jobs(CHECK.read_text(encoding="utf-8"))
+        for name, job in found.items():
+            args = "--locked python" if name == "affected" else "--locked"
+            self.assertIn(f"          install_args: {args}", job.splitlines())
+        for name in ("commit-signoff", "commit-subjects"):
+            job = found[name]
+            self.assertIn("fetch-depth: 0", job)
+            self.assertIn("BASE: ${{ github.event.pull_request.base.sha }}", job)
+            self.assertIn("HEAD: ${{ github.event.pull_request.head.sha }}", job)
+
     def test_every_path_selected_job_runs_when_affected_fails(self) -> None:
         found = jobs(CHECK.read_text(encoding="utf-8"))
         self.assertIn("affected", found)

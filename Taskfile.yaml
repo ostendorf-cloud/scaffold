@@ -3,10 +3,10 @@ version: "3"
 
 tasks:
   setup:
-    desc: Install the pinned tools and switch on the git hooks
+    desc: Install the locked tools and switch on the git hooks
     cmds:
       - mise trust
-      - mise install
+      - mise install --locked
       - git config core.hooksPath hooks/git
       - python scripts/setup_warn.py
 
@@ -45,23 +45,23 @@ tasks:
   check:commit-signatures:
     desc: GitHub reports every commit of the pull request as verified. Skipped outside a pull request
     cmds:
-      - python scripts/check_commit_signatures.py
+      - oc-checks commit-signatures
 
   check:commit-signoff:
-    desc: Every commit of a range has a Signed-off-by line, by default origin/main to HEAD
-    vars:
-      BASE: '{{.BASE | default "origin/main"}}'
-      HEAD: '{{.HEAD | default "HEAD"}}'
+    desc: Every commit of a range has a Signed-off-by line, from the first commit if origin/main is absent
+    env:
+      CHECK_BASE: '{{.BASE | default ""}}'
+      CHECK_HEAD: '{{.HEAD | default "HEAD"}}'
     cmds:
-      - python scripts/check_commits.py signoff "{{.BASE}}" "{{.HEAD}}"
+      - oc-checks commit-signoff ${CHECK_BASE:+--base "$CHECK_BASE"} --head "$CHECK_HEAD"
 
   check:commit-subjects:
-    desc: Every commit of a range has a Conventional Commit subject, by default origin/main to HEAD
-    vars:
-      BASE: '{{.BASE | default "origin/main"}}'
-      HEAD: '{{.HEAD | default "HEAD"}}'
+    desc: Every commit of a range has a Conventional Commit subject, from the first commit if origin/main is absent
+    env:
+      CHECK_BASE: '{{.BASE | default ""}}'
+      CHECK_HEAD: '{{.HEAD | default "HEAD"}}'
     cmds:
-      - python scripts/check_commits.py subjects "{{.BASE}}" "{{.HEAD}}"
+      - oc-checks commit-subjects ${CHECK_BASE:+--base "$CHECK_BASE"} --head "$CHECK_HEAD"
 
   check:gitignore:
     desc: The .gitignore matches the stacks of its managed region
@@ -70,14 +70,14 @@ tasks:
 
   # scaffold:license begin
   check:license-headers:
-    desc: Every source file starts with an SPDX line. The file set is scripts/license_files.py
+    desc: Every source file starts with an SPDX line. oc-checks reads exclusions from checks.toml
     cmds:
-      - python scripts/check_license_headers.py
+      - oc-checks license-headers
 
   check:license-spdx:
     desc: The SPDX identifier of every source file is the license in LICENSE
     cmds:
-      - python scripts/check_license_spdx.py
+      - oc-checks license-spdx
   # scaffold:license end
 
   check:renovate-config:
@@ -97,14 +97,14 @@ tasks:
       - python -m unittest discover -s tests -p "test_*.py"
 
   check:spelling:
-    desc: English text uses American spelling. A line with spelling-ok and a reason is exempt, the paths in scripts/check_spelling.py are not read
+    desc: English text uses American spelling. Use spelling-ok with a reason or exclude paths in checks.toml
     cmds:
-      - python scripts/check_spelling.py
+      - oc-checks spelling
 
   check:wording:
-    desc: Markdown and locale files have none of the patterns of generated prose that a script finds. A line with wording-ok and a reason is exempt, the paths in scripts/check_wording.py are not read
+    desc: Check Markdown and locale prose. Use wording-ok with a reason or exclude paths in checks.toml
     cmds:
-      - python scripts/check_wording.py
+      - oc-checks wording
 
   # scaffold:template begin
   check:new-repo:
@@ -123,7 +123,7 @@ tasks:
   fix:license-headers:
     desc: Add the missing SPDX line to every source file, in the comment style of its type
     cmds:
-      - python scripts/check_license_headers.py --fix
+      - oc-checks license-headers --fix
   # scaffold:license end
 
   wordmark:
