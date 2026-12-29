@@ -21,6 +21,7 @@ the name of the template is wrong usage.
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import shutil
 import sys
@@ -63,14 +64,6 @@ TEMPLATE_ONLY = (
     "scripts/new_repo.py",
     "scripts/prove_template.py",
     ".github/affected-checks.template.json",
-)
-LICENSE_ONLY = (
-    "LICENSE",
-    "scripts/check_license_headers.py",
-    "scripts/check_license_spdx.py",
-    "scripts/license_files.py",
-    "tests/test_check_license.py",
-    "tests/test_license_files.py",
 )
 COPY_IGNORE = shutil.ignore_patterns(".git", ".tmp", "__pycache__", "node_modules", ".ruff_cache")
 
@@ -198,6 +191,7 @@ def render_document(text: str, options: Options) -> str:
     if options.visibility == "public":
         links.append("**[🔒 Security](SECURITY.md)**")
     replacements = {
+        "@TEMPLATE@:": f"{TEMPLATE_NAME}:",
         "@NAME@": options.name,
         "@OWNER@": options.owner,
         "@BADGES@": "\n".join(badges),
@@ -267,8 +261,13 @@ def build(root: Path, options: Options) -> None:
             root / "templates" / "licenses" / f"{options.license}.txt", root / "LICENSE"
         )
     else:
-        for name in LICENSE_ONLY:
-            delete(root / name)
+        delete(root / "LICENSE")
+        mapping = root / ".github" / "affected-checks.json"
+        if mapping.exists():
+            checks = json.loads(mapping.read_text(encoding="utf-8"))
+            for check in ("license-headers", "license-spdx"):
+                checks.pop(check, None)
+            mapping.write_text(json.dumps(checks, indent=2) + "\n", encoding="utf-8")
     if options.visibility == "private":
         for name in ("codeql.yaml", "scorecard.yaml"):
             delete(root / ".github" / "workflows" / name)

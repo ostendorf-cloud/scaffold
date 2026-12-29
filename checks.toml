@@ -1,0 +1,2 @@
+[spelling]
+exclude = ["docs/de/", "CHANGELOG.md", "apps/*/i18n/locales/de.*", "apps/*/i18n/locales/de-*"]

@@ -4,7 +4,13 @@
     "CONCEPT.md",
     "templates/*.md",
     ".claude/settings.json",
-    "AGENTS.md"
+    "AGENTS.md",
+    "hooks/git/commit-msg",
+    "Taskfile.yaml",
+    "mise.toml",
+    "mise.lock",
+    "checks.toml",
+    ".github/affected-checks*.json"
   ],
   "new-repo": [
     "**",

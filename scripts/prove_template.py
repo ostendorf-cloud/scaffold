@@ -39,7 +39,11 @@ IDENTITY = ("-c", "user.name=Template Test", "-c", "user.email=template-test@exa
 
 def clean_environment(environment: Mapping[str, str]) -> dict[str, str]:
     """Returns the environment without the variables that GitHub Actions sets."""
-    return {k: v for k, v in environment.items() if not k.startswith(("GITHUB_", "RUNNER_"))}
+    return {
+        k: v
+        for k, v in environment.items()
+        if k not in {"BASE", "HEAD", "CI"} and not k.startswith(("GITHUB_", "RUNNER_", "GIT_"))
+    }
 
 
 def commands(name: str, copy: Path) -> list[list[str]]:
@@ -51,8 +55,8 @@ def commands(name: str, copy: Path) -> list[list[str]]:
         ["git", "init", "--quiet", "--initial-branch", "main"],
         ["git", "add", "-A"],
         [*git, "commit", "--quiet", "--signoff", "-m", COMMIT_SUBJECT],
-        # mise exec puts the tools of the new repository on the path, not those of this one.
-        ["mise", "exec", "--", "task", "setup"],
+        ["task", "setup"],
+        ["mise", "exec", "--", "task", "--list-all", "--silent"],
         ["mise", "exec", "--", "task", "check"],
     ]
 
@@ -66,11 +70,32 @@ def main(argv: Sequence[str], root: Path = ROOT) -> int:
         with tempfile.TemporaryDirectory() as directory:
             copy = Path(directory) / name
             shutil.copytree(root, copy, ignore=new_repo.COPY_IGNORE)
+            env = environment.copy()
             for command in commands(name, copy):
                 print(f"+ {' '.join(command)}", flush=True)
-                code = subprocess.run(command, cwd=copy, env=environment).returncode
-                if code != 0:
-                    return code
+                inventory = "--list-all" in command
+                result = subprocess.run(
+                    command,
+                    cwd=copy,
+                    env=env,
+                    text=True,
+                    stdout=subprocess.PIPE if inventory else None,
+                )
+                if result.returncode:
+                    return result.returncode
+                if command == ["task", "setup"]:
+                    env["MISE_OFFLINE"] = "1"
+                if inventory:
+                    licensed = "none" not in CASES[name]
+                    tasks = set(result.stdout.splitlines())
+                    for task in (
+                        "check:license-headers",
+                        "check:license-spdx",
+                        "fix:license-headers",
+                    ):
+                        if (task in tasks) != licensed:
+                            print(f"{name}: unexpected inventory for {task}", file=sys.stderr)
+                            return 1
     return 0
 
 

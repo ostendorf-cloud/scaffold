@@ -2,6 +2,8 @@
   "always": [
     "Taskfile.yaml",
     "mise.toml",
+    "mise.lock",
+    "checks.toml",
     ".github/workflows/check.yaml",
     ".github/affected-checks*.json"
   ],
@@ -37,16 +39,17 @@
     "ruff.toml"
   ],
   "scripts-test": [
-    "**/*.py"
+    "**/*.py",
+    "hooks/git/commit-msg"
   ],
   "spelling": [
-    "**/*.md",
-    "**/*.yaml",
-    "**/*.json"
+    "**"
   ],
   "wording": [
     "**/*.md",
+    "**/*.mdx",
     "**/*.yaml",
+    "**/*.yml",
     "**/*.json"
   ]
 }

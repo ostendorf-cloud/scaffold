@@ -25,6 +25,6 @@ The template a new repository of ostendorf-cloud starts from. `CONCEPT.md` says 
 - `.claude/settings.json` enables two plugins: `ostendorf-cloud-skills` holds the general rules, `skills-ostendorf-cloud` the rules that need the owner's own tools and files.
 - Every script is Python, standard library only, with a test in `tests/`.
 - The template name `scaffold` appears only where `new_repo.py` replaces it. The table of values is in `scripts/new_repo.py`. A document in `templates/` writes `@TEMPLATE@` for the template.
-- Shared scripts stay the same as in `skills`, `windkraft`, `release-me` and `static-server`. A fix goes to the newest copy first.
+- The commit, license and prose checks come from `ostendorf-cloud/scripts`. Keep repository settings in `checks.toml`.
 - No `CHANGELOG.md`: release-me writes it.
 - CI of this repository runs on `ubuntu-latest`, because the repository is public. The label of a generated repository is set by `new_repo.py`.
