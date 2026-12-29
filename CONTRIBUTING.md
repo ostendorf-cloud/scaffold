@@ -38,6 +38,8 @@ The license checks have no path exclusions. Only `task fix:license-headers` adds
 
 Review each Renovate update of `oc-checks`. Follow the [release verification steps](https://github.com/ostendorf-cloud/scripts#-install) for the new version. Verify the signed manifest with cosign, check the archive and verify its GitHub attestation. Reject a pin without a lock update or any archive checksum that differs from the signed SHA-256.
 
+For each platform in the `github:ostendorf-cloud/scripts` section of `mise.lock`, check that the URL points to `oc-checks.tar.gz` for the pinned version. Reject the update if any platform loses `provenance = "github-attestations"`.
+
 ## Commits and pull requests
 
 The rules are the skills `commit` and `pull-request`: Conventional Commit, signed, signed off, squash merge.
